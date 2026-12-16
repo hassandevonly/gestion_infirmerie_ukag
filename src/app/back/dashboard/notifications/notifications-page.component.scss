@@ -1,0 +1,9 @@
+.notification-list .list-group-item.active {
+  background-color: #007bff;
+  border-color: #007bff;
+  color: #fff;
+}
+
+.notification-list .list-group-item.active small {
+  color: rgba(255, 255, 255, 0.85) !important;
+}

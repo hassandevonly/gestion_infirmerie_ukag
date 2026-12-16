@@ -1,0 +1,170 @@
+<app-sidebar></app-sidebar>
+
+<div class="content-wrapper app-page users-list-page">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-3 align-items-center">
+        <div class="col-sm-12">
+          <h1 class="page-title">Liste des utilisateurs</h1>
+          <p class="page-lead">Gérez les comptes et les rôles d'accès.</p>
+        </div>
+      </div>
+
+      <div class="row users-kpis mb-3">
+        <div class="col-md-4 mb-3 mb-md-0">
+          <div class="users-kpi">
+            <span class="users-kpi__label">Total</span>
+            <strong class="users-kpi__value">{{ utilisateurs.length }}</strong>
+          </div>
+        </div>
+        <div class="col-md-4 mb-3 mb-md-0">
+          <div class="users-kpi users-kpi--success">
+            <span class="users-kpi__label">Actifs</span>
+            <strong class="users-kpi__value">{{ countActifs }}</strong>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="users-kpi users-kpi--muted">
+            <span class="users-kpi__label">Inactifs</span>
+            <strong class="users-kpi__value">{{ countInactifs }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="row quick-actions">
+        <div class="col-lg-4 col-md-6 mb-3">
+          <a routerLink="/dashboard/utilisateurs/new-utilisateur" class="action-card action-card--link">
+            <i class="fas fa-user-plus action-icon"></i>
+            <div>
+              <strong>Nouvel utilisateur</strong>
+              <small>Créer un compte</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-3">
+          <a routerLink="/dashboard/utilisateurs/acces-role-utilisateur" class="action-card action-card--link">
+            <i class="fas fa-shield-alt action-icon"></i>
+            <div>
+              <strong>Accès et rôles</strong>
+              <small>Gérer les permissions</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-3">
+          <div class="action-card action-card--active">
+            <i class="fas fa-users action-icon"></i>
+            <div>
+              <strong>Liste des utilisateurs</strong>
+              <small>{{ utilisateursFiltres.length }} affiché(s)</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="card card-modern">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap">
+          <h3 class="card-title mb-0">Utilisateurs enregistrés</h3>
+          <div class="users-filters d-flex align-items-center flex-wrap">
+            <select class="form-control form-control-sm users-filter-select"
+              [(ngModel)]="statutFiltre" (change)="filtrerUtilisateurs()">
+              <option value="actifs">Actifs</option>
+              <option value="inactifs">Inactifs</option>
+              <option value="tous">Tous</option>
+            </select>
+            <div class="input-group input-group-sm users-search">
+              <input type="text" [(ngModel)]="searchTerm"
+                (input)="filtrerUtilisateurs()"
+                class="form-control"
+                placeholder="Nom, email, matricule…">
+              <div class="input-group-append">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body table-responsive p-0">
+          <table class="table table-hover table-modern mb-0" *ngIf="utilisateursFiltres.length; else emptyUsers">
+            <thead>
+              <tr>
+                <th>Utilisateur</th>
+                <th class="d-none d-md-table-cell">Email</th>
+                <th class="d-none d-lg-table-cell">Contact</th>
+                <th class="text-center">Rôle</th>
+                <th class="text-center">Statut</th>
+                <th class="d-none d-xl-table-cell text-center">Inscription</th>
+                <th class="text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of utilisateursFiltres">
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar" [attr.aria-label]="user.prenom + ' ' + user.nom">
+                      {{ getInitiales(user) }}
+                    </div>
+                    <div class="user-cell__info">
+                      <strong>{{ user.prenom }} {{ user.nom }}</strong>
+                      <small class="user-cell__meta d-block">
+                        <span *ngIf="user.matricule">Mat. {{ user.matricule }} · </span>
+                        {{ formatGenre(user.genre) }}
+                      </small>
+                      <small class="user-cell__meta d-md-none">{{ user.email }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td class="d-none d-md-table-cell">
+                  <span class="user-email" [title]="user.email">{{ user.email }}</span>
+                </td>
+                <td class="d-none d-lg-table-cell">{{ user.contact || '—' }}</td>
+                <td class="text-center">
+                  <span class="badge role-badge" [ngClass]="getRoleBadgeClass(user.typeCompte)">
+                    {{ formatRole(user.typeCompte) }}
+                  </span>
+                </td>
+                <td class="text-center">
+                  <span class="badge" [class.badge-success]="user.status === 'Actif'"
+                    [class.badge-secondary]="user.status !== 'Actif'">
+                    {{ user.status }}
+                  </span>
+                </td>
+                <td class="d-none d-xl-table-cell text-center text-muted">
+                  {{ formatDateInscription(user) | date:'dd/MM/yyyy' }}
+                </td>
+                <td class="text-center">
+                  <div class="users-actions">
+                    <button type="button" class="btn btn-outline-primary btn-xs" title="Modifier"
+                      (click)="modifierUtilisateur(user)">
+                      <i class="fas fa-edit"></i>
+                    </button>
+                    <button type="button" class="btn btn-xs"
+                      [class.btn-outline-secondary]="user.status === 'Actif'"
+                      [class.btn-outline-success]="user.status !== 'Actif'"
+                      (click)="toggleStatut(user)"
+                      [title]="user.status === 'Actif' ? 'Désactiver' : 'Activer'">
+                      <i class="fas" [class.fa-ban]="user.status === 'Actif'"
+                        [class.fa-check]="user.status !== 'Actif'"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <ng-template #emptyUsers>
+            <div class="users-empty">
+              <i class="fas fa-users users-empty__icon"></i>
+              <p class="mb-1">Aucun utilisateur trouvé</p>
+              <small class="text-muted">Modifiez les filtres ou ajoutez un nouveau compte.</small>
+            </div>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<app-footer></app-footer>

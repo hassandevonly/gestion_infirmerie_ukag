@@ -1,0 +1,55 @@
+<div class="prescription-lines" [class.prescription-lines--disabled]="disabled">
+  <div class="prescription-lines__header">
+    <span class="prescription-lines__title">Médicament(s) prescrit(s) *</span>
+    <small class="prescription-lines__hint">Un médicament par ligne, avec sa quantité</small>
+  </div>
+
+  <div class="prescription-line" *ngFor="let ligne of lignes; let i = index">
+    <span class="prescription-line__index">{{ i + 1 }}</span>
+
+    <div class="prescription-line__med">
+      <select class="form-control form-control-sm"
+        [(ngModel)]="ligne.medicament"
+        [ngModelOptions]="{ standalone: true }"
+        [disabled]="disabled"
+        (ngModelChange)="onLigneChange()">
+        <option value="" disabled>Choisir un médicament</option>
+        <option *ngFor="let medoc of medicaments"
+          [value]="medoc.nom_commercial"
+          [disabled]="medicamentIndisponible(medoc.nom_commercial, i)">
+          {{ medoc.nom_commercial }} ({{ medoc.quantite_dispo ?? 0 }} dispo)
+        </option>
+        <option value="Aucune prescription">Aucune prescription</option>
+      </select>
+    </div>
+
+    <div class="prescription-line__qty" *ngIf="afficherQuantite(ligne)">
+      <label class="sr-only">Quantité</label>
+      <input type="number" class="form-control form-control-sm"
+        [(ngModel)]="ligne.quantite"
+        [ngModelOptions]="{ standalone: true }"
+        [disabled]="disabled"
+        min="1"
+        [max]="maxQuantite(i)"
+        placeholder="Qté"
+        (ngModelChange)="onLigneChange()">
+      <small class="prescription-line__stock">{{ libelleStock(i) }}</small>
+    </div>
+
+    <button type="button" class="prescription-line__remove"
+      *ngIf="lignes.length > 1 && ligne.medicament !== 'Aucune prescription'"
+      [disabled]="disabled"
+      (click)="supprimerLigne(i)"
+      title="Retirer cette ligne">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+
+  <button type="button" class="prescription-lines__add"
+    *ngIf="peutAjouter()"
+    [disabled]="disabled"
+    (click)="ajouterLigne()">
+    <i class="fas fa-plus"></i>
+    <span>Ajouter un médicament</span>
+  </button>
+</div>

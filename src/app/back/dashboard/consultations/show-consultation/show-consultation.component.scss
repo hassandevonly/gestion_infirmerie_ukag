@@ -1,0 +1,94 @@
+.show-consult-page {
+  .show-consult-loading {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: var(--ukag-gray);
+    font-family: var(--body-font);
+  }
+
+  .patient-summary {
+    .card-body {
+      gap: 1rem;
+    }
+  }
+
+  .patient-avatar-lg {
+    width: 4rem;
+    height: 4rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--ukag-primary-light) 0%, #e8f4e8 100%);
+    border: 3px solid var(--ukag-primary);
+    color: #3d7a3b;
+    font-family: var(--subtitle-font);
+    font-size: 1.1rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .patient-summary__name {
+    font-family: var(--title-font);
+    font-size: 1.35rem;
+    color: var(--title-color);
+    margin-bottom: 0.35rem;
+  }
+
+  .patient-summary__meta .badge-light {
+    background: #f4f6f8;
+    color: var(--body-color);
+    font-family: var(--subtitle-font);
+    font-weight: 600;
+    border: 1px solid var(--ukag-border);
+  }
+
+  .patient-summary__date strong {
+    font-family: var(--subtitle-font);
+    color: var(--title-color);
+  }
+
+  .detail-list {
+    dt {
+      font-family: var(--subtitle-font);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ukag-gray);
+      margin-bottom: 0.2rem;
+    }
+
+    dd {
+      font-family: var(--body-font);
+      color: var(--title-color);
+      margin-bottom: 1rem;
+      font-size: 0.95rem;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+
+  .prescription-value {
+    font-weight: 600;
+    color: var(--ukag-primary);
+  }
+
+  .detail-email {
+    word-break: break-all;
+  }
+
+  .consult-empty {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: var(--ukag-gray);
+    font-family: var(--body-font);
+
+    &__icon {
+      font-size: 2.5rem;
+      color: var(--ukag-border);
+      margin-bottom: 0.75rem;
+    }
+  }
+}

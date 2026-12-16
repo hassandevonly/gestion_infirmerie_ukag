@@ -1,0 +1,292 @@
+/* Design system partagé — pages back-office UKAG Infirmerie */
+
+.content-wrapper.app-page {
+  background: transparent;
+  min-height: 100vh;
+}
+
+.app-page {
+  font-family: var(--body-font);
+  color: var(--body-color);
+
+  .page-title {
+    font-family: var(--title-font);
+    font-weight: 700;
+    font-size: 1.75rem;
+    color: var(--title-color);
+    margin-bottom: 0.25rem;
+  }
+
+  .page-lead {
+    font-family: var(--subtitle-font);
+    color: var(--ukag-gray);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    margin-bottom: 0;
+  }
+
+  .breadcrumb {
+    background: transparent;
+    padding: 0;
+    margin: 0;
+    font-size: 0.875rem;
+    font-family: var(--subtitle-font);
+  }
+
+  .quick-actions {
+    margin-top: 0.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .action-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border-radius: 12px;
+    border: 1px solid var(--ukag-border);
+    background: var(--white-color);
+    box-shadow: 0 2px 8px rgba(37, 37, 37, 0.04);
+    height: 100%;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    font-family: var(--body-font);
+
+    strong {
+      display: block;
+      font-family: var(--subtitle-font);
+      color: var(--title-color);
+    }
+
+    small {
+      font-family: var(--subtitle-font);
+      color: var(--ukag-gray);
+    }
+
+    .action-icon {
+      font-size: 1.75rem;
+      color: var(--ukag-primary);
+      width: 2.5rem;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    &--active {
+      border-color: var(--ukag-primary);
+      background: linear-gradient(135deg, #f8fbf8 0%, var(--ukag-primary-light) 100%);
+      box-shadow: 0 4px 14px var(--ukag-primary-shadow);
+
+      .action-icon {
+        color: #4a9648;
+      }
+    }
+
+    &--link {
+      color: inherit;
+      text-decoration: none;
+
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(37, 37, 37, 0.08);
+        text-decoration: none;
+        color: inherit;
+      }
+    }
+  }
+
+  .card-modern {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(37, 37, 37, 0.06);
+    background: var(--white-color);
+
+    > .card-header {
+      background: var(--white-color);
+      border-bottom: 1px solid var(--ukag-border);
+      border-radius: 12px 12px 0 0;
+      padding: 1rem 1.25rem;
+    }
+
+    > .card-body {
+      padding: 1.25rem;
+    }
+
+    .card-title {
+      font-family: var(--title-font);
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin: 0;
+      color: var(--title-color);
+
+      .text-primary {
+        color: var(--ukag-primary) !important;
+      }
+    }
+  }
+
+  .section-label {
+    font-family: var(--subtitle-font);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ukag-gray);
+    margin: 0 0 1rem;
+
+    &:not(:first-child) {
+      margin-top: 0.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--ukag-border);
+    }
+  }
+
+  .form-group label {
+    font-family: var(--subtitle-font);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--title-color);
+    margin-bottom: 0.35rem;
+  }
+
+  .form-control:not(.form-control-sm) {
+    font-family: var(--body-font);
+    border: 1px solid var(--ukag-border);
+    border-radius: 8px;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.95rem;
+    color: var(--title-color);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &::placeholder {
+      color: #9a928d;
+    }
+
+    &:focus {
+      border-color: var(--ukag-primary);
+      box-shadow: 0 0 0 3px var(--ukag-primary-light);
+    }
+  }
+
+  select.form-control[multiple] {
+    min-height: 120px;
+  }
+
+  .info-tip {
+    font-family: var(--body-font);
+    background: #fafaf7;
+    border-left: 4px solid var(--ukag-accent);
+    padding: 0.75rem 1rem;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.875rem;
+    color: var(--body-color);
+    line-height: 1.5;
+  }
+
+  .form-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 0 2rem;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .page-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .table-modern {
+    margin-bottom: 0;
+    font-family: var(--body-font);
+
+    thead th {
+      font-family: var(--subtitle-font);
+      border-top: none;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--ukag-gray);
+      font-weight: 600;
+      background: #fafaf7;
+    }
+
+    tbody td {
+      vertical-align: middle;
+      font-size: 0.95rem;
+      color: var(--body-color);
+    }
+  }
+
+  .dash-link {
+    font-family: var(--subtitle-font);
+    color: var(--ukag-primary);
+    font-weight: 600;
+
+    &:hover {
+      color: #4a9648;
+    }
+  }
+}
+
+.rapport-tabs .nav-link {
+  font-family: var(--subtitle-font);
+  border-radius: 8px;
+  font-weight: 600;
+  color: var(--ukag-gray);
+  margin-right: 0.35rem;
+
+  &.active {
+    background: var(--ukag-primary);
+    color: var(--white-color);
+  }
+}
+
+/* Impression ordonnance — fenêtre d'aperçu */
+@media print {
+  body.ukag-printing {
+    overflow: visible !important;
+  }
+
+  body.ukag-printing * {
+    visibility: hidden;
+  }
+
+  body.ukag-printing .ukag-print-overlay,
+  body.ukag-printing .ukag-print-overlay * {
+    visibility: visible;
+  }
+
+  body.ukag-printing .ukag-print-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: none !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  body.ukag-printing .ukag-print-modal {
+    box-shadow: none !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  body.ukag-printing .ukag-print-toolbar {
+    display: none !important;
+  }
+
+  body.ukag-printing .ukag-print-content {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  body.ukag-printing .ukag-ordonnance .section {
+    break-inside: avoid;
+  }
+}

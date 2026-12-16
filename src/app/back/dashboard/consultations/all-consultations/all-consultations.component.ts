@@ -1,230 +1,173 @@
-import { ChangeDetectorRef, Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { Consultations } from 'src/app/models/consultations/consultations';
 import { AuthService } from 'src/app/services/auth/auth.service';
-import { ConsultationsService } from 'src/app/services/consultation/consultations.service';
+import { formatPrescriptionDisplay } from 'src/app/models/consultations/prescription-line';
+import { ConsultationPrintService } from 'src/app/services/consultation/consultation-print.service';
 import { ConsultationService } from 'src/app/services/consultation/realtime/consultation.service';
+import { exportConsultationsExcel } from 'src/app/utils/consultation-export.util';
 
 @Component({
   selector: 'app-all-consultations',
   templateUrl: './all-consultations.component.html',
   styleUrls: ['./all-consultations.component.scss']
 })
-export class AllConsultationsComponent {
-  consultations$!: Observable<Consultations[]>;
-  realtimeData: Consultations[] = [];
-  realtimeDatas: Consultations[] = [];
-  filteredData: Consultations[] = [];
-  totalData = 0
-  searchTerm: string = '';
+export class AllConsultationsComponent implements OnInit, OnDestroy {
   consultations: Consultations[] = [];
-  role!: string | null;
+  consultationsBrutes: Consultations[] = [];
+  filteredData: Consultations[] = [];
+  searchTerm = '';
+  loading = true;
+  role: string | null = null;
+  private subs = new Subscription();
 
-  constructor(private consultationService: ConsultationsService, private router: Router, public cdReg: ChangeDetectorRef, private realConsult: ConsultationService,public authService: AuthService) {
-    this.authService.getUserRole().subscribe(userRole => {
-      this.role = userRole;
-    });
-    this.consultations$ = this.consultationService.consultations$;
-    this.consultationService.getConsultations().subscribe(data => {
-      this.consultations = data;
-      console.log(this.consultations);
-    });
+  /** Consultations avec au minimum un patient et un motif */
+  get consultationsValides(): Consultations[] {
+    return this.consultations;
   }
-  ngAfterViewChecked(): void {
-    this.cdReg.detectChanges();
+
+  get consultationsMasquees(): number {
+    return this.consultationsBrutes.length - this.consultations.length;
   }
+
+  get totalConsultations(): number {
+    return this.consultationsValides.length;
+  }
+
+  get consultationsMois(): number {
+    const now = new Date();
+    return this.consultationsValides.filter(c => this.parseDate(c)?.getMonth() === now.getMonth()
+      && this.parseDate(c)?.getFullYear() === now.getFullYear()).length;
+  }
+
+  get consultationsJour(): number {
+    const today = new Date().toDateString();
+    return this.consultationsValides.filter(c => this.parseDate(c)?.toDateString() === today).length;
+  }
+
+  constructor(
+    private consultationService: ConsultationService,
+    private consultationPrintService: ConsultationPrintService,
+    private router: Router,
+    private authService: AuthService
+  ) {}
 
   ngOnInit(): void {
-    this.getAllConsultationsSorted();
+    this.subs.add(
+      this.authService.getUserRole().subscribe(userRole => {
+        this.role = userRole;
+      })
+    );
+
+    this.subs.add(
+      this.consultationService.getAllConsultations().subscribe({
+        next: data => {
+          this.consultationsBrutes = data;
+          this.consultations = data
+            .filter(c => this.estConsultationAffichable(c))
+            .sort((a, b) =>
+              (this.parseDate(b)?.getTime() || 0) - (this.parseDate(a)?.getTime() || 0)
+            );
+          this.filterConsultations();
+          this.loading = false;
+        },
+        error: () => {
+          this.loading = false;
+        }
+      })
+    );
   }
 
-  getAllConsultation() {
-    this.realConsult.getAllConsultations().subscribe({
-      next: (data) => {
-        console.log("Data reçue: ", data);
-        this.realtimeData = data;
-        this.totalData = data.length;
-      },
-      error: (err) => {
-        console.error('Erreur lors de la récupération des consultations:', err);
-      }
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+  }
+
+  getInitiales(consult: Consultations): string {
+    const p = (consult.prenom || '').charAt(0);
+    const n = (consult.nom || '').charAt(0);
+    return `${p}${n}`.toUpperCase() || '?';
+  }
+
+  formatSexe(sexe?: string): string {
+    if (!sexe) return '—';
+    const s = sexe.toLowerCase();
+    if (s === 'homme' || s === 'masculin' || s === 'm') return 'Homme';
+    if (s === 'femme' || s === 'féminin' || s === 'feminin' || s === 'f') return 'Femme';
+    return sexe;
+  }
+
+  formatDate(consult: Consultations): string {
+    const d = this.parseDate(consult);
+    if (!d) return consult.dateConsultation || '—';
+    return d.toLocaleDateString('fr-FR');
+  }
+
+  formatTraitement(consult: Consultations): string {
+    return formatPrescriptionDisplay(consult.traitement, consult.quantite);
+  }
+
+  formatDiagnostic(diagnostic?: string): string {
+    const v = (diagnostic || '').trim();
+    if (!v || v === '????') return 'Non renseigné';
+    return v;
+  }
+
+  formatMedecin(consult: Consultations): string {
+    return consult.nom_medecin || consult.praticien || '—';
+  }
+
+  /** Exclut les fiches vides laissées en base (sans patient ni motif) */
+  private estConsultationAffichable(c: Consultations): boolean {
+    const nom = (c.nom || '').trim();
+    const prenom = (c.prenom || '').trim();
+    const motif = (c.motif || '').trim();
+    return !!(nom || prenom) && !!motif;
+  }
+
+  private parseDate(consult: Consultations): Date | null {
+    if (!consult.dateConsultation) return null;
+    const d = new Date(consult.dateConsultation);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  filterConsultations(): void {
+    const term = this.searchTerm.toLowerCase().trim();
+    this.filteredData = this.consultations.filter(consult => {
+      if (!term) return true;
+      return [
+        consult.nom,
+        consult.prenom,
+        consult.matricule,
+        consult.motif,
+        consult.diagnostic,
+        consult.traitement,
+        consult.telephone,
+        consult.nom_medecin
+      ].some(v => (v || '').toString().toLowerCase().includes(term));
     });
   }
 
   viewConsultation(consult: Consultations): void {
-    console.log(consult.id);
-    this.router.navigate(['dashboard/consultations/show-consultation', consult.id]);
+    if (!consult.id) return;
+    this.router.navigate(['/dashboard/consultations/show-consultation', consult.id]);
   }
 
-  editConsultation(id: string) {
-    this.router.navigate(['dashboard/consultations/edit-consultation/' + id]);
+  editConsultation(consult: Consultations): void {
+    if (!consult.id) return;
+    this.router.navigate(['/dashboard/consultations/edit-consultation', consult.id]);
   }
 
   deleteConsultation(consult: Consultations): void {
-    if (!consult.id) {
-      console.error('ID de consultation manquant');
-      return;
-    }
-
-    this.realConsult.deleteConsultation(consult.id)
-      .then(() => {
-        console.log('Consultation supprimée avec succès');
-      })
-      .catch(error => {
-        console.error('Erreur lors de la suppression:', error);
-      });
-
+    if (!consult.id) return;
+    this.consultationService.deleteConsultation(consult.id);
   }
 
-  getAllConsultationsSorted() {
-    this.realConsult.getAllConsultations().subscribe({
-      next: (data) => {
-        console.log("Data reçue: ", data);
-        this.realtimeData = data.sort((a, b) => a.nom.localeCompare(b.nom)); // Sort alphabetically by patient name
-        this.filteredData = [...this.realtimeData];
-        this.totalData = data.length;
-        console.log("Nombre total de consultations: ", this.totalData);
-      },
-      error: (err) => {
-        console.error('Erreur lors de la récupération des consultations:', err);
-      }
-    });
+  imprimerConsultation(consultation: Consultations): void {
+    this.consultationPrintService.imprimerOrdonnance(consultation);
   }
 
-  filterConsultations(): void {
-    const term = this.searchTerm.toLowerCase();
-    this.filteredData = this.realtimeData
-      .filter(consult =>
-        (consult.nom?.toLowerCase().includes(term) || '') ||
-        (consult.motif ?? '').toLowerCase().includes(term) ||
-        (consult.matricule ?? '').toLowerCase().includes(term)
-      )
-      .sort((a, b) => (a.nom ?? '').localeCompare(b.nom ?? '')); // Sort alphabetically by patient name
+  exporter(): void {
+    exportConsultationsExcel(this.consultationsBrutes, 'consultations-ukag');
   }
-
-  loadImageAsBase64(url: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.onload = function () {
-        const reader = new FileReader();
-        reader.onloadend = function () {
-          resolve(reader.result as string);
-        };
-        reader.readAsDataURL(xhr.response);
-      };
-      xhr.onerror = reject;
-      xhr.open('GET', url);
-      xhr.responseType = 'blob';
-      xhr.send();
-    });
-  }
-
-  imprimerConsultation(consultation: Consultations) {
-    this.loadImageAsBase64('/assets/img/Logo.jpg').then((base64Logo) => {
-      const patient = `${consultation.nom || ''} ${consultation.prenom || ''}`.trim() || 'Inconnu';
-      const date = consultation.dateConsultation || 'Date non précisée';
-      const medecin = consultation.nom_medecin || 'Médecin inconnu';
-      const traitements = Array.isArray(consultation.traitement)
-        ? consultation.traitement
-        : [consultation.traitement || 'Aucun traitement'];
-  
-      const printWindow = window.open('', '', 'width=900,height=700');
-  
-      if (printWindow) {
-        printWindow.document.write(`
-          <html>
-            <head>
-              <title>Ordonnance Médicale</title>
-              <style>
-                body {
-                  font-family: Arial, sans-serif;
-                  padding: 40px;
-                  color: #333;
-                }
-                .header {
-                  display: flex;
-                  align-items: center;
-                  margin-bottom: 30px;
-                  border-bottom: 2px solid #ccc;
-                  padding-bottom: 10px;
-                }
-                .logo {
-                  width: 100px;
-                  height: auto;
-                  margin-right: 20px;
-                  object-fit: contain;
-                }
-                .clinic-info h2 {
-                  margin: 0;
-                  font-size: 22px;
-                  color: #2c3e50;
-                }
-                .clinic-info p {
-                  margin: 2px 0;
-                  font-size: 14px;
-                  color: #555;
-                }
-                .ordonnance-section {
-                  margin-top: 30px;
-                }
-                .ordonnance-section h3 {
-                  font-size: 18px;
-                  color: #2980b9;
-                  border-bottom: 1px solid #2980b9;
-                  padding-bottom: 5px;
-                }
-                .ordonnance-list {
-                  list-style: disc;
-                  margin-left: 20px;
-                  margin-top: 10px;
-                }
-                .signature {
-                  margin-top: 60px;
-                  text-align: right;
-                  font-style: italic;
-                  color: #555;
-                }
-              </style>
-            </head>
-            <body>
-              <div class="header">
-                <img src="${base64Logo}" class="logo" alt="Logo Clinique" />
-                <div class="clinic-info">
-                  <h2>Infirmerie de l'Université Kofi Annan de Guinée</h2>
-                  <p>Adresse : Nongo C/Lambanyi</p>
-                  <p>Téléphone : +224 620 00 00 00</p>
-                  <p>Email : infirmerie@ukaguinee.org</p>
-                </div>
-              </div>
-  
-              <div class="ordonnance-section">
-                <h3>Ordonnance Médicale</h3>
-                <p><strong>Patient :</strong> ${patient}</p>
-                <p><strong>Date :</strong> ${date}</p>
-  
-                <ul class="ordonnance-list">
-                  ${traitements.map(traitement => `<li>${traitement}</li>`).join('')}
-                </ul>
-              </div>
-  
-              <div class="signature">
-                <p>Dr. ${medecin}</p>
-                <p>Signature :</p>
-              </div>
-            </body>
-          </html>
-        `);
-  
-        printWindow.document.close();
-        printWindow.focus();
-        printWindow.print();
-        printWindow.close();
-      }
-    }).catch(error => {
-      console.error('Erreur lors du chargement du logo :', error);
-    });
-  }
-
-
 }

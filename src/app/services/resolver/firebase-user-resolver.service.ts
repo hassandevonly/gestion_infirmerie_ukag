@@ -1,21 +1,13 @@
 import { Injectable } from '@angular/core';
-import { User } from '@angular/fire/auth';
-import { AngularFireAuth } from '@angular/fire/compat/auth';
 import { Resolve } from '@angular/router';
-import { filter, Observable, take } from 'rxjs';
+import { AuthService } from 'src/app/services/auth/auth.service';
 
-@Injectable({
-  providedIn: 'root'
-})
-export class FirebaseUserResolverService implements Resolve<Observable<FirebaseUserResolverService>>{
+@Injectable({ providedIn: 'root' })
+export class FirebaseUserResolverService implements Resolve<{ uid: string } | null> {
+  constructor(private authService: AuthService) {}
 
-  constructor(
-    private afAuth : AngularFireAuth
-  ) { }
-  resolve(): any{
-    return this.afAuth.user.pipe(
-      filter((user: any) => user !== undefined),
-      take(1)
-    )
+  resolve(): { uid: string } | null {
+    const uid = this.authService.currentUid();
+    return uid ? { uid } : null;
   }
 }

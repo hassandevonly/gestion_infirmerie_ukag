@@ -1,0 +1,285 @@
+.ukag-sidebar {
+  .nav-treeview {
+    padding-left: 0.25rem;
+
+    > .nav-item > .nav-link {
+      padding: 0.45rem 0.85rem 0.45rem 1.35rem;
+      font-size: 0.875rem;
+      line-height: 1.35;
+      color: rgba(255, 255, 255, 0.85) !important;
+
+      p {
+        font-family: var(--subtitle-font);
+        font-size: 0.875rem;
+        margin: 0;
+        color: inherit !important;
+      }
+
+      .nav-icon {
+        font-size: 0.8rem;
+        width: 1.2rem;
+        margin-right: 0.4rem;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.7) !important;
+      }
+
+      &:hover {
+        color: #fff !important;
+        background: rgba(255, 255, 255, 0.1) !important;
+
+        p,
+        .nav-icon {
+          color: #fff !important;
+        }
+      }
+
+      &.active {
+        background: var(--ukag-primary) !important;
+        color: #fff !important;
+        border-left: 3px solid var(--ukag-accent);
+        font-weight: 600;
+
+        p,
+        .nav-icon {
+          color: #fff !important;
+        }
+      }
+    }
+  }
+
+  .ukag-brand-link {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    padding: 0.65rem 0.5rem !important;
+    min-height: 132px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--ukag-navy);
+    text-decoration: none !important;
+    white-space: normal !important;
+
+    .ukag-brand-logo-img {
+      object-fit: contain;
+      background: transparent;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: high-quality;
+    }
+
+    .ukag-brand-full,
+    .ukag-brand-icon-only {
+      position: static !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      animation: none !important;
+      transition: none !important;
+    }
+
+    .ukag-brand-full {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      width: 100%;
+
+      .ukag-brand-logo-img {
+        width: auto;
+        max-height: 72px;
+      }
+    }
+
+    .ukag-brand-icon-only {
+      display: none;
+      max-height: 40px;
+      width: auto;
+      margin: 0 auto;
+    }
+
+    .ukag-brand-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.15rem;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .ukag-brand-name {
+      font-family: var(--title-font);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.04em;
+    }
+
+    .ukag-brand-service {
+      font-family: var(--subtitle-font);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ukag-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+  }
+
+  .sidebar {
+    height: calc(100% - 132px);
+  }
+}
+
+:host-context(body.sidebar-mini.sidebar-collapse) .ukag-sidebar {
+  .ukag-brand-link {
+    min-height: 58px;
+    padding: 0.5rem 0.25rem !important;
+
+    .ukag-brand-full {
+      display: none !important;
+    }
+
+    .ukag-brand-icon-only {
+      display: block !important;
+    }
+  }
+
+  .sidebar {
+    height: calc(100% - 58px);
+  }
+}
+
+.navbar-badge {
+  font-size: 0.65rem;
+  position: absolute;
+  top: 5px;
+  right: 3px;
+}
+
+.main-header.navbar {
+  font-family: var(--subtitle-font);
+}
+
+@media (max-width: 991.98px) {
+  .main-header.navbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1041 !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  }
+
+  .ukag-brand-desktop {
+    display: none !important;
+  }
+
+  .ukag-mobile-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1rem 0.85rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    background: var(--ukag-navy);
+  }
+
+  .ukag-mobile-brand {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none !important;
+    line-height: 1.2;
+
+    .ukag-brand-name {
+      font-family: var(--title-font);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.04em;
+    }
+
+    .ukag-brand-service {
+      font-family: var(--subtitle-font);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ukag-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+  }
+
+  .ukag-drawer-close {
+    width: 2.25rem;
+    height: 2.25rem;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+  }
+
+  body.sidebar-open {
+    overflow: hidden;
+  }
+
+  body:not(.sidebar-open) .main-sidebar.ukag-sidebar,
+  body:not(.sidebar-open) .main-sidebar.ukag-sidebar::before {
+    margin-left: -280px !important;
+    transform: translateX(0);
+  }
+
+  body.sidebar-open .main-sidebar.ukag-sidebar,
+  body.sidebar-open .main-sidebar.ukag-sidebar::before {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    height: 100vh !important;
+    width: min(280px, 82vw) !important;
+    margin-left: 0 !important;
+    z-index: 1050 !important;
+    box-shadow: 4px 0 28px rgba(0, 0, 0, 0.28);
+    transition: transform 0.25s ease;
+  }
+
+  .ukag-sidebar .sidebar {
+    height: calc(100vh - 72px) !important;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ukag-sidebar .nav-sidebar > .nav-item > .nav-link {
+    padding: 0.65rem 1rem;
+    margin: 0.1rem 0.5rem;
+    border-radius: 8px;
+
+    &.active {
+      background: var(--ukag-primary) !important;
+      border-left: none !important;
+      box-shadow: none;
+    }
+  }
+
+  body.sidebar-open #sidebar-overlay {
+    display: block;
+    z-index: 1040;
+    background-color: rgba(19, 39, 79, 0.45);
+  }
+
+  .content-wrapper.app-page {
+    padding-top: 3.5rem;
+  }
+}
+
+@media (min-width: 992px) {
+  .ukag-mobile-drawer-head {
+    display: none;
+  }
+}

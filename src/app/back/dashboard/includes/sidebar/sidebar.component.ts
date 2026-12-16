@@ -1,62 +1,156 @@
-import { ChangeDetectorRef, Component } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
+import {
+  canManageConsultations,
+  canManageMedicaments,
+  canViewMedicaments,
+  canManageUsers,
+  canViewNotifications,
+  canViewParametres,
+  canViewRapports
+} from 'src/app/constants/role-permissions';
+import { AppNotification } from 'src/app/models/notifications/notification';
 import { AuthService } from 'src/app/services/auth/auth.service';
+import { NotificationsService } from 'src/app/services/notifications/notifications.service';
 
 @Component({
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
   styleUrls: ['./sidebar.component.scss']
 })
-export class SidebarComponent {
-  canSeeConsultations = false;
+export class SidebarComponent implements OnInit, OnDestroy {
+  private readonly mobileBreakpoint = 992;
+  mobileMenuOpen = false;
   userRole$: Observable<string | null>;
-  menuOpen = false; // toggle d'ouverture du menu
-  medicamentsMenuOpen = false;
-  consultationMenuOpen = false;
-  dashboardMenuOpen = false;
-  role: Observable<string | null>;
-
+  currentUserName$: Observable<string>;
+  notifications$: Observable<AppNotification[]>;
+  unreadCount$: Observable<number>;
 
   constructor(
     public authService: AuthService,
     private route: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private notificationsService: NotificationsService
   ) {
     this.userRole$ = this.authService.getUserRole();
-    this.role = this.authService.getUserRole(); // ou autre méthode
-    console.log('Role utilisateur :', this.role); 
+    this.currentUserName$ = this.authService.watchCurrentUserDisplayName();
+    this.notifications$ = this.notificationsService.getAll();
+    this.unreadCount$ = this.notificationsService.getUnreadCount();
   }
 
   ngOnInit(): void {
-    // Manually trigger change detection
-    // vérifie la valeur ici
+    this.mobileMenuOpen = document.body.classList.contains('sidebar-open');
+    this.syncLayoutForViewport();
     this.cdr.detectChanges();
   }
 
-  toggleMenu() {
-    this.menuOpen = !this.menuOpen;
+  ngOnDestroy(): void {
+    this.closeMobileSidebar();
   }
 
-  toggleConsultationMenu() {
-    this.consultationMenuOpen = !this.consultationMenuOpen;
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.syncLayoutForViewport();
   }
 
-  
-  toggleDashboardMenu() {
-    this.dashboardMenuOpen = !this.dashboardMenuOpen;
+  toggleSidebar(event: Event): void {
+    event.preventDefault();
+
+    if (this.isMobileViewport()) {
+      const body = document.body;
+      if (body.classList.contains('sidebar-open')) {
+        this.closeMobileSidebar();
+      } else {
+        this.openMobileSidebar();
+      }
+      return;
+    }
+
+    const body = document.body;
+    body.classList.toggle('sidebar-collapse');
+    localStorage.setItem(
+      'ukag-sidebar-collapse',
+      body.classList.contains('sidebar-collapse') ? '1' : '0'
+    );
   }
 
-  toggleMedicamentsMenu() {
-    this.medicamentsMenuOpen = !this.medicamentsMenuOpen;
+  closeSidebarIfMobile(): void {
+    if (this.isMobileViewport()) {
+      this.closeMobileSidebar();
+    }
   }
 
-  onLogout() {
+  onSidebarNavClick(event: Event): void {
+    if (!this.isMobileViewport()) {
+      return;
+    }
+
+    const anchor = (event.target as HTMLElement).closest('a.nav-link, a.brand-link');
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (href && href.startsWith('/')) {
+      this.closeMobileSidebar();
+    }
+  }
+
+  private isMobileViewport(): boolean {
+    return window.innerWidth < this.mobileBreakpoint;
+  }
+
+  private openMobileSidebar(): void {
+    const body = document.body;
+    body.classList.remove('sidebar-collapse');
+    body.classList.add('sidebar-open');
+    this.mobileMenuOpen = true;
+  }
+
+  private closeMobileSidebar(): void {
+    document.body.classList.remove('sidebar-open');
+    this.mobileMenuOpen = false;
+  }
+
+  private syncLayoutForViewport(): void {
+    const body = document.body;
+
+    if (this.isMobileViewport()) {
+      body.classList.remove('sidebar-collapse');
+      if (!body.classList.contains('sidebar-open')) {
+        this.closeMobileSidebar();
+      }
+      return;
+    }
+
+    this.closeMobileSidebar();
+    if (localStorage.getItem('ukag-sidebar-collapse') === '1') {
+      body.classList.add('sidebar-collapse');
+    } else {
+      body.classList.remove('sidebar-collapse');
+    }
+  }
+
+  ouvrirNotification(n: AppNotification, event: Event): void {
+    event.preventDefault();
+    if (n.id && !n.lu) {
+      this.notificationsService.markAsRead(n.id);
+    }
+    this.route.navigate(['/dashboard/notifications'], { queryParams: { id: n.id } });
+  }
+
+  onLogout(): void {
     this.authService.deconnexion().then(() => {
-      this.route.navigate(['/login'])
-    }).catch(error => {
-      console.log('Erreur lors de la déconnexion', error);
-    })
+      this.route.navigate(['/login']);
+    }).catch(error => console.log('Erreur lors de la déconnexion', error));
   }
 
+  canViewRapports = canViewRapports;
+  canViewNotifications = canViewNotifications;
+  canManageMedicaments = canManageMedicaments;
+  canViewMedicaments = canViewMedicaments;
+  canManageConsultations = canManageConsultations;
+  canManageUsers = canManageUsers;
+  canViewParametres = canViewParametres;
 }

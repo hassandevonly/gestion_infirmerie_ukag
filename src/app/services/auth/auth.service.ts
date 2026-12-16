@@ -1,371 +1,170 @@
 import { Injectable } from '@angular/core';
-import { AngularFireAuth } from '@angular/fire/compat/auth';
-import { AngularFireDatabase, AngularFireList } from '@angular/fire/compat/database';
-import { AngularFirestore, AngularFirestoreCollection } from '@angular/fire/compat/firestore';
 import { Router } from '@angular/router';
-import Swal from 'sweetalert2';
-import { map, Observable, of, switchMap, tap } from 'rxjs';
-import { Inscription } from 'src/app/models/auth/inscription';
+import { BehaviorSubject, firstValueFrom, map, Observable } from 'rxjs';
 import { Utilisateurs } from 'src/app/models/utilisateurs/utilisateurs';
+import { ApiService } from 'src/app/services/api/api.service';
+import Swal from 'sweetalert2';
 
-@Injectable({
-  providedIn: 'root'
-})
+export interface CurrentUserProfile {
+  dbKey: string;
+  user: Utilisateurs;
+  emailVerified: boolean;
+}
+
+const TOKEN_KEY = 'ukag_infirmerie_token';
+const USER_KEY = 'ukag_infirmerie_user';
+
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  utilisateur!: AngularFirestoreCollection<Inscription>
-  tableau: [] = []
-  private dbPath = '/utilisateurs';
-  fireDbRef: AngularFireList<any>;
+  private userSubject = new BehaviorSubject<Utilisateurs | null>(this.readStoredUser());
+  private localProfilePatch$ = new BehaviorSubject<Partial<Utilisateurs> | null>(null);
 
-  constructor(public auth: AngularFireAuth, private route: Router, private afStore: AngularFirestore, private db: AngularFireDatabase) {
-    this.utilisateur = this.afStore.collection('utilisateurs');
-    this.fireDbRef = this.db.list(this.dbPath);
-  }
+  constructor(private api: ApiService, private route: Router) {}
 
-  saveUsers(user: Utilisateurs) {
-
-    return this.utilisateur.add(user).then(() => {
-      console.log('Utilisateur enregistré avec succès');
-
-      this.route.navigate(['/login'])
-    }).catch(error => {
-      console.log('Erreur lors de l\'enregistrement de l\'utilisateur', error);
-
-    })
-  }
-  //inscription de l'utilisateur
-  inscription(email: string, password: string, userForm: any) {
-    return this.auth.createUserWithEmailAndPassword(email, password)
-      .then((userCredential) => { // ❌ Pas besoin de async ici
-        const user = userCredential.user;
-        if (!user) throw new Error("Utilisateur non trouvé après inscription");
-
-        // 📌 Créer l'utilisateur dans Firestore
-        const userRef = this.afStore.collection('utilisateur').doc(user.uid);
-
-        const userData = {
-          id: user.uid, // Utiliser l'UID Firebase
-          nom: userForm.nom,
-          prenom: userForm.prenom,
-          email: user.email, // Récupérer l'email depuis Firebase Auth
-          contact: userForm.contact,
-          genre: userForm.genre,
-          matricule: '',
-          password: password, // ⚠️ Éviter de stocker les mots de passe en clair !
-          status: 'actif',
-          typeCompte: userForm.typeCompte || 'utilisateur',
-          dateInscription: new Date().toISOString()
-        };
-
-        // ✅ Retourner la promesse pour bien gérer l'attente
-        return userRef.set(userData)
-          .then(() => {
-            return Swal.fire({
-              icon: 'success',
-              title: 'Compte créé avec succès',
-              text: 'Un email de vérification vous a été envoyé',
-              confirmButtonText: 'OK'
-            }).then(() => userData); // Retourner les infos de l'utilisateur
-          });
-      })
-      .catch((error) => {
-        return Swal.fire({
-          icon: 'error',
-          title: 'Erreur d\'inscription',
-          text: error.message,
-          confirmButtonText: 'OK'
-        }).then(() => {
-          throw error; // Relancer l'erreur pour la gestion dans le composant
-        });
-      });
-  }
-
-  // Méthode pour sauvegarder l'utilisateur avec authentification
-  async saveUser(user: Utilisateurs, password: string) {
-    try {
-      // 1. Créer l'authentification
-      const credential = await this.auth.createUserWithEmailAndPassword(user.email, password);
-
-      if (credential.user) {
-        // 2. Envoyer l'email de vérification
-        await credential.user.sendEmailVerification();
-
-        // 3. Enregistrer les infos de l'utilisateur dans Realtime Database
-        const userData = {
-          id: credential.user.uid,
-          nom: user.nom,
-          prenom: user.prenom,
-          email: user.email,
-          contact: user.contact,
-          genre: user.genre,
-          matricule: '',
-          password: password,
-          status: 'actif',
-          typeCompte: user.typeCompte || 'utilisateur',
-          date_inscription: new Date().toISOString()
-        };
-
-        await this.fireDbRef.push(userData);
-
-        // Afficher une alerte de succès
-        await Swal.fire({
-          icon: 'success',
-          title: 'Inscription réussie!',
-          text: 'Veuillez vérifier votre email pour activer votre compte',
-          confirmButtonText: 'OK'
-        });
-
-        this.route.navigate(['/login']);
-      }
-    } catch (error: any) {
-      // Afficher une alerte d'erreur
-      await Swal.fire({
-        icon: 'error',
-        title: 'Erreur lors de l\'inscription',
-        text: error.message || 'Une erreur est survenue',
-        confirmButtonText: 'OK'
-      });
-      throw error;
-    }
-  }
-
-  createUser(user: any, userForm: Utilisateurs) {
-
-  }
-
-  // Méthode de connexion avec SweetAlert
   async login(email: string, password: string): Promise<void> {
     try {
-      const userCredential = await this.auth.signInWithEmailAndPassword(email, password);
-      const user = userCredential.user;
-
-      if (user?.emailVerified) {
-        await Swal.fire({
-          icon: 'success',
-          title: 'Connexion réussie!',
-          text: 'Bienvenue sur votre tableau de bord',
-          timer: 1500,
-          showConfirmButton: false
-        });
-
-        this.route.navigate(['/dashboard/home']);
-      } else {
-        await Swal.fire({
-          icon: 'warning',
-          title: 'Email non vérifié',
-          text: 'Veuillez vérifier votre adresse mail pour vous connecter',
-          confirmButtonText: 'OK'
-        });
-      }
-    } catch (error: any) {
-      await Swal.fire({
-        icon: 'error',
-        title: 'Erreur de connexion',
-        text: error.message || 'Identifiants incorrects',
-        confirmButtonText: 'OK'
-      });
-      throw error;
-    }
-  }
-
-  // Méthode de déconnexion avec SweetAlert
-  async deconnexion() {
-    try {
-      await this.auth.signOut();
+      const result = await firstValueFrom(
+        this.api.post<{ token: string; user: Utilisateurs }>('/auth/login', { email, password })
+      );
+      localStorage.setItem(TOKEN_KEY, result.token);
+      this.storeUser(result.user);
       await Swal.fire({
         icon: 'success',
-        title: 'Déconnexion réussie',
+        title: 'Connexion réussie!',
+        text: 'Bienvenue sur votre tableau de bord',
         timer: 1500,
         showConfirmButton: false
       });
-      this.route.navigate(['/login']);
-    } catch (error) {
-      await Swal.fire({
-        icon: 'error',
-        title: 'Erreur lors de la déconnexion',
-        text: 'Une erreur est survenue',
-        confirmButtonText: 'OK'
-      });
-    }
-  }
-
-  //récupérer l'utilisateur connecté
-  getUser() {
-    return this.auth.authState
-  }
-
-
-
-  //envoyer un mail de verification de l'adresse mail
-  async sendVerificationMail() {
-    try {
-      const user = await this.auth.currentUser;
-      await user?.sendEmailVerification();
-      await Swal.fire({
-        icon: 'info',
-        title: 'Vérification email',
-        text: 'Un email de vérification a été envoyé à votre adresse',
-        confirmButtonText: 'OK'
-      });
+      this.route.navigate(['/dashboard/home']);
     } catch (error: any) {
+      const message = error?.error?.message || 'Identifiants incorrects';
       await Swal.fire({
         icon: 'error',
-        title: 'Erreur',
-        text: error.message || 'Erreur lors de l\'envoi de l\'email de vérification',
-        confirmButtonText: 'OK'
-      });
-    }
-  }
-
-  //réinitialiser le mot de passe
-  async resetPassword(email: string) {
-    try {
-      await this.auth.sendPasswordResetEmail(email);
-      await Swal.fire({
-        icon: 'success',
-        title: 'Email envoyé',
-        text: 'Un email de réinitialisation a été envoyé à votre adresse',
-        confirmButtonText: 'OK'
-      });
-    } catch (error: any) {
-      await Swal.fire({
-        icon: 'error',
-        title: 'Erreur',
-        text: error.message || 'Erreur lors de l\'envoi de l\'email de réinitialisation',
+        title: 'Erreur de connexion',
+        text: message,
         confirmButtonText: 'OK'
       });
       throw error;
     }
   }
 
-  //Afficher un utilisateur specifique 
-  getInfosById(id: string): Observable<Utilisateurs | null> {
-    console.log('Chemin de la collection:', `${this.dbPath}/${id}`);
-    return this.db.object<Utilisateurs>(`${this.dbPath}/${id}`).valueChanges().pipe(
-      map(utilisateur => {
-        if (utilisateur) {
-          console.log('Utilisateur récupéré:', utilisateur);
-          return utilisateur;
-        } else {
-          console.log('Aucun utilisateur trouvé avec cet ID.');
-          return null;
-        }
-      })
-    );
+  async saveUser(user: Utilisateurs, password: string): Promise<void> {
+    try {
+      await firstValueFrom(this.api.post('/auth/register', { ...user, password }));
+      await Swal.fire({
+        icon: 'success',
+        title: 'Compte créé',
+        text: 'Vous pouvez maintenant vous connecter.',
+        timer: 1800,
+        showConfirmButton: false
+      });
+      this.route.navigate(['/login']);
+    } catch (error: any) {
+      await Swal.fire({
+        icon: 'error',
+        title: 'Inscription impossible',
+        text: error?.error?.message || 'Vérifiez les informations saisies.'
+      });
+      throw error;
+    }
   }
 
-  //je veux une methode qui va me recuperer la liste des utilisateurs dans la collection utilisateurs dans realtime database et me filtrer cette liste pour m'afficher uniquement celui donc l'id est passe en aguments dans la methode
-  getUserById(id: string): Observable<Utilisateurs | null> {
-    console.log('Chemin de la consultation:', `${this.dbPath}/${id}`);
-    return this.db.object<Utilisateurs>(`${this.dbPath}/${id}`).valueChanges().pipe(
-      tap(utilisateurs => {
-        console.log('Utilisateur récupéré:', utilisateurs);
-      })
-    );
+  async deconnexion(): Promise<void> {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    this.userSubject.next(null);
+    await Swal.fire({
+      icon: 'success',
+      title: 'Déconnexion réussie',
+      timer: 1200,
+      showConfirmButton: false
+    });
+    this.route.navigate(['/login']);
+  }
+
+  getUserRole(): Observable<string | null> {
+    return this.userSubject.pipe(map(user => user?.typeCompte || null));
   }
 
   getFilteredUserById(id: string): Observable<Utilisateurs | null> {
-    return this.db.list<Utilisateurs>(this.dbPath).valueChanges().pipe(
-      map(users => {
-        const user = users.find(u => u.id === id) || null;
-        console.log('Utilisateur filtré:', user);
-        return user;
-      })
+    const current = this.userSubject.value;
+    if (current && current.id === id) {
+      return this.userSubject.asObservable();
+    }
+    return this.api.get<Utilisateurs | null>(`/utilisateurs/${id}`);
+  }
+
+  getCurrentUserProfile(): Observable<CurrentUserProfile | null> {
+    return this.userSubject.pipe(map(user => this.toProfile(user)));
+  }
+
+  watchCurrentUserDisplayName(): Observable<string> {
+    return this.userSubject.pipe(
+      map(user => `${user?.prenom || ''} ${user?.nom || ''}`.trim() || user?.email || '')
     );
   }
 
-  // Récupère le typeCompte (rôle) de l'utilisateur connecté
-  getUserRole(): Observable<string | null> {
-    return this.auth.authState.pipe(
-      switchMap(user => {
-        if (!user) return of(null);
-
-        // Recherche par l'id unique Firebase (stocké dans "id")
-        return this.db.list('/utilisateurs', ref =>
-          ref.orderByChild('id').equalTo(user.uid)
-        ).valueChanges().pipe(
-          map(users => {
-            const userData: any = users[0];
-            return userData?.typeCompte || null;
-          })
-        );
-      })
-    );
+  updateLocalProfile(user: Partial<Utilisateurs>): void {
+    const current = this.userSubject.value;
+    if (!current) {
+      return;
+    }
+    this.storeUser({ ...current, ...user });
   }
 
-  // Vérifie si l'utilisateur a un rôle spécifique
-  isRole(role: string): Observable<boolean> {
-    return this.getUserRole().pipe(
-      map(userRole => userRole === role)
-    );
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    try {
+      await firstValueFrom(this.api.put('/auth/password', { currentPassword, newPassword }));
+    } catch (error: any) {
+      throw new Error(error?.error?.message || 'Mot de passe actuel incorrect.');
+    }
   }
 
-  // Vérifie si l'utilisateur a un rôle parmi une liste autorisée
-  hasAccess(allowedRoles: string[]): Observable<boolean> {
-    return this.getUserRole().pipe(
-      map(userRole => allowedRoles.includes(userRole || ''))
-    );
+  async sendVerificationMail(): Promise<void> {
+    await Swal.fire({
+      icon: 'info',
+      title: 'Vérification email',
+      text: 'Les comptes sont validés directement par l\'administrateur.'
+    });
   }
 
-
-  //Recuperer les information de l'utilisateur connecté
-  // getConnectedUsers(){
-  //   return this.auth.authState.subscribe(user => {
-  //     if(user){
-  //       this.tableau.push(user)
-  //     }
-  //   })
-  //   return this.tableau;
-  // }
-
-  // Vérifier si l'utilisateur est admin
-  isAdmin(uid: string): Observable<boolean> {
-    return this.db.list(this.dbPath, ref =>
-      ref.orderByChild('uid').equalTo(uid)
-    ).valueChanges().pipe(
-      map(users => {
-        console.log('Users from isAdmin:', users);
-        return users.length > 0 && (users[0] as any)['role'] === 'admin';
-      })
-    );
+  async resetPassword(email: string): Promise<void> {
+    await Swal.fire({
+      icon: 'info',
+      title: 'Réinitialisation',
+      text: `Demandez à un administrateur de réinitialiser le mot de passe de ${email}.`
+    });
   }
 
-  // Vérifier si l'utilisateur est connecté
-  isLoggedIn(): Observable<boolean> {
-    return this.auth.authState.pipe(
-      map(user => user !== null && user.emailVerified)
-    );
+  currentUid(): string | null {
+    return this.userSubject.value?.id || null;
   }
 
-  // Récupérer les informations de l'utilisateur connecté
-  getCurrentUser(): Observable<any> {
-    return this.auth.authState.pipe(
-      switchMap(user => {
-        if (user) {
-          // Récupérer les données de l'utilisateur depuis Realtime Database
-          return this.db.list(this.dbPath, ref =>
-            ref.orderByChild('id').equalTo(user.uid)
-          ).valueChanges().pipe(
-            map(users => {
-              if (users.length > 0) {
-                console.log('Utilisateur connecté:', users[0]);
-                return users[0];
-              }
-              return null;
-            })
-          );
-        }
-        return new Observable(subscriber => subscriber.next(null));
-      })
-    );
+  private toProfile(user: Utilisateurs | null): CurrentUserProfile | null {
+    if (!user?.id) {
+      return null;
+    }
+    return {
+      dbKey: user.id,
+      user: { ...user, ...(this.localProfilePatch$.value || {}) },
+      emailVerified: true
+    };
   }
 
-  // Utilisation simplifiée avec un ID spécifique
-  getUserData(userId: string): Observable<any> {
-    return this.db.list(this.dbPath, ref =>
-      ref.orderByChild('id').equalTo(userId)
-    ).valueChanges().pipe(
-      map(users => users.length > 0 ? users[0] : null)
-    );
+  private storeUser(user: Utilisateurs): void {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    this.userSubject.next(user);
+  }
+
+  private readStoredUser(): Utilisateurs | null {
+    const raw = localStorage.getItem(USER_KEY);
+    if (!raw) {
+      return null;
+    }
+    try {
+      return JSON.parse(raw) as Utilisateurs;
+    } catch {
+      return null;
+    }
   }
 }

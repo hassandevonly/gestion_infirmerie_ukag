@@ -1,0 +1,340 @@
+/* Charte UKAG — Typographie & couleurs */
+
+:root {
+  --title-font: "Playfair Display", serif;
+  --subtitle-font: "Urbanist", sans-serif;
+  --body-font: "Plus Jakarta Sans", sans-serif;
+
+  --theme-color: #5BAA59;
+  --theme-color2: #B7B454;
+  --ukag-primary: #5BAA59;
+  --ukag-secondary: #984D39;
+  --ukag-accent: #B7B454;
+  --ukag-dark: #252525;
+  --ukag-gray: #4C4441;
+  --ukag-navy: #13274F;
+  --title-color: #252525;
+  --body-color: #4C4441;
+  --white-color: #ffffff;
+
+  --ukag-bg: #f5f6f2;
+  --ukag-border: #e5e2dc;
+  --ukag-primary-light: rgba(91, 170, 89, 0.12);
+  --ukag-primary-shadow: rgba(91, 170, 89, 0.25);
+}
+
+body,
+.wrapper,
+.content-wrapper,
+.main-header,
+.main-sidebar,
+.login-page,
+.register-page {
+  font-family: var(--body-font) !important;
+}
+
+body {
+  position: relative;
+  font-size: 18px;
+  line-height: 32px;
+  color: var(--body-color);
+  background-color: var(--ukag-bg) !important;
+
+  &::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: url('../assets/img/logo-infirmerie.png') center center no-repeat;
+    background-size: 100vmin;
+    opacity: 0.1;
+    filter: blur(6px);
+    transform: scale(1.02);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  &:has(.login-page)::before,
+  &:has(.register-page)::before {
+    opacity: 0.14;
+    filter: none;
+    transform: none;
+  }
+}
+
+app-root {
+  position: relative;
+  z-index: 1;
+  display: block;
+  min-height: 100vh;
+}
+
+body.ukag-printing::before {
+  display: none !important;
+}
+
+.content-wrapper {
+  background-color: transparent !important;
+}
+
+h1, h2, h3, h4, h5, h6,
+.sec-title, .box-title, .breadcumb-title, .hero-title,
+.page-title, .dashboard-title, .card-title, .form-card__title {
+  font-family: var(--title-font);
+  color: var(--title-color);
+}
+
+.sub-title,
+.page-lead, .dashboard-subtitle, .section-label,
+.form-group label, .kpi-card__label {
+  font-family: var(--subtitle-font);
+}
+
+/* Bootstrap / AdminLTE — couleurs UKAG */
+.btn-primary {
+  background-color: var(--ukag-primary);
+  border-color: var(--ukag-primary);
+
+  &:hover, &:focus, &:active, &.active {
+    background-color: #4a9648;
+    border-color: #4a9648;
+  }
+
+  &:disabled, &.disabled {
+    background-color: var(--ukag-primary);
+    border-color: var(--ukag-primary);
+    opacity: 0.65;
+  }
+}
+
+.btn-outline-primary {
+  color: var(--ukag-primary);
+  border-color: var(--ukag-primary);
+
+  &:hover, &:focus {
+    background-color: var(--ukag-primary);
+    border-color: var(--ukag-primary);
+    color: var(--white-color);
+  }
+}
+
+.text-primary { color: var(--ukag-primary) !important; }
+.bg-primary { background-color: var(--ukag-primary) !important; }
+.badge-primary { background-color: var(--ukag-primary); }
+
+a {
+  color: var(--ukag-primary);
+
+  &:hover {
+    color: #4a9648;
+  }
+}
+
+.ukag-sidebar a.nav-link,
+.main-sidebar a.nav-link {
+  color: inherit;
+}
+
+.breadcrumb-item.active {
+  color: var(--ukag-gray);
+}
+
+.breadcrumb-item a {
+  color: var(--ukag-primary);
+}
+
+.main-sidebar.sidebar-dark-primary,
+.ukag-sidebar {
+  background-color: var(--ukag-navy) !important;
+
+  .nav-sidebar > .nav-item > .nav-link {
+    color: rgba(255, 255, 255, 0.88) !important;
+
+    p {
+      color: inherit !important;
+    }
+
+    .nav-icon {
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    &:hover {
+      color: #fff !important;
+      background-color: rgba(255, 255, 255, 0.08) !important;
+    }
+
+    &.active,
+    &.active:hover,
+    &.active:focus {
+      background-color: var(--ukag-primary) !important;
+      color: #fff !important;
+      border-left: 3px solid var(--ukag-accent);
+      box-shadow: none;
+
+      p,
+      .nav-icon {
+        color: #fff !important;
+      }
+    }
+  }
+
+  .nav-treeview > .nav-item > .nav-link {
+    color: rgba(255, 255, 255, 0.85) !important;
+
+    p {
+      color: inherit !important;
+    }
+
+    .nav-icon {
+      color: rgba(255, 255, 255, 0.7) !important;
+    }
+
+    &:hover,
+    &:focus {
+      background-color: rgba(255, 255, 255, 0.1) !important;
+      color: #fff !important;
+
+      p,
+      .nav-icon {
+        color: #fff !important;
+      }
+    }
+  }
+
+  .nav-treeview > .nav-item > .nav-link.active,
+  .nav-treeview > .nav-item > .nav-link.active:hover,
+  .nav-treeview > .nav-item > .nav-link.active:focus {
+    background-color: var(--ukag-primary) !important;
+    color: #fff !important;
+    box-shadow: none;
+
+    p,
+    .nav-icon {
+      color: #fff !important;
+    }
+  }
+}
+
+.ukag-sidebar .brand-link {
+  font-family: var(--title-font);
+  color: var(--white-color) !important;
+}
+
+body.sidebar-mini.sidebar-collapse .main-sidebar.ukag-sidebar:hover .ukag-brand-link {
+  min-height: 132px !important;
+  padding: 0.65rem 0.5rem !important;
+
+  .ukag-brand-full {
+    display: flex !important;
+  }
+
+  .ukag-brand-icon-only {
+    display: none !important;
+  }
+}
+
+body.sidebar-mini.sidebar-collapse .main-sidebar.ukag-sidebar:hover .sidebar {
+  height: calc(100% - 132px) !important;
+}
+
+.content-header h1 {
+  font-family: var(--title-font);
+  color: var(--title-color);
+}
+
+.card-primary.card-outline {
+  border-top-color: var(--ukag-primary);
+}
+
+.card-primary:not(.card-outline) > .card-header {
+  background-color: var(--ukag-primary);
+}
+
+.info-tip {
+  border-left-color: var(--ukag-accent) !important;
+}
+
+.badge-success {
+  background-color: var(--ukag-primary);
+}
+
+.badge-warning {
+  background-color: var(--ukag-accent);
+  color: var(--ukag-dark);
+}
+
+.badge-info {
+  background-color: var(--ukag-navy);
+}
+
+.badge-danger {
+  background-color: var(--ukag-secondary);
+}
+
+/* Pages connexion / inscription */
+.login-page,
+.register-page {
+  position: relative;
+  background-color: transparent !important;
+  min-height: 100vh;
+
+  .login-box,
+  .register-box {
+    position: relative;
+    z-index: 1;
+  }
+
+  .card {
+    border-radius: 12px;
+    border: 1px solid var(--ukag-border);
+    box-shadow: 0 8px 32px rgba(19, 39, 79, 0.08);
+    overflow: hidden;
+  }
+
+  .card-primary.card-outline {
+    border-top: 3px solid var(--ukag-primary);
+  }
+
+  .card-header .h1,
+  .card-header a.h1 {
+    font-family: var(--title-font) !important;
+    font-size: 1.65rem !important;
+    font-weight: 700;
+    color: var(--ukag-navy) !important;
+    text-decoration: none !important;
+
+    b {
+      font-weight: 700;
+      color: var(--ukag-primary);
+    }
+  }
+
+  .login-box-msg {
+    font-family: var(--subtitle-font) !important;
+    font-size: 0.95rem;
+    color: var(--ukag-gray);
+    margin-bottom: 1.25rem;
+  }
+
+  .form-control {
+    font-family: var(--body-font) !important;
+    font-size: 0.95rem;
+    border-color: var(--ukag-border);
+    border-radius: 8px;
+
+    &::placeholder {
+      font-family: var(--subtitle-font);
+      color: #9ca3af;
+    }
+  }
+
+  .btn-primary {
+    font-family: var(--subtitle-font) !important;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.55rem 1rem;
+  }
+
+  a:not(.h1) {
+    font-family: var(--subtitle-font) !important;
+  }
+}

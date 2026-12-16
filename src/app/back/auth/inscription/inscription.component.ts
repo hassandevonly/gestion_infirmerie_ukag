@@ -1,6 +1,4 @@
 import { Component } from '@angular/core';
-import { AngularFireAuth } from '@angular/fire/compat/auth';
-import { AngularFirestore } from '@angular/fire/compat/firestore';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Utilisateurs } from 'src/app/models/utilisateurs/utilisateurs';
 import { AuthService } from 'src/app/services/auth/auth.service';
@@ -14,11 +12,8 @@ export class InscriptionComponent {
   inscriptionForm!: FormGroup
 
   constructor(
-    private afAuth: AngularFireAuth,
     private fb: FormBuilder,
-    private authService: AuthService,
-    private afStore: AngularFirestore
-
+    private authService: AuthService
   ) {
     this.inscriptionForm = this.fb.group({
       nom: ['', Validators.required], // Champ obligatoire
@@ -39,7 +34,7 @@ export class InscriptionComponent {
     if(this.inscriptionForm.valid){
       console.log(this.inscriptionForm.value);
       const userData : Utilisateurs = {
-        id: this.afStore.createId(),
+        id: '',
         nom: this.inscriptionForm.value.nom,
         prenom: this.inscriptionForm.value.prenom,
         email: this.inscriptionForm.value.email,

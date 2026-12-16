@@ -1,0 +1,73 @@
+.roles-page {
+  .roles-search {
+    width: 100%;
+    max-width: 220px;
+    margin-top: 0.5rem;
+
+    @media (min-width: 768px) {
+      margin-top: 0;
+    }
+
+    .input-group-text {
+      background: #fafaf7;
+      border-color: var(--ukag-border);
+      color: var(--ukag-gray);
+    }
+  }
+
+  .user-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .user-avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--ukag-primary-light) 0%, #e8f4e8 100%);
+    border: 2px solid var(--ukag-primary);
+    color: #3d7a3b;
+    font-family: var(--subtitle-font);
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .user-email {
+    display: inline-block;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  .role-select {
+    min-width: 140px;
+    max-width: 180px;
+    border-radius: 8px;
+    font-family: var(--subtitle-font);
+    font-size: 0.875rem;
+  }
+
+  .roles-empty {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: var(--ukag-gray);
+
+    &__icon {
+      font-size: 2.25rem;
+      color: var(--ukag-border);
+      margin-bottom: 0.75rem;
+    }
+  }
+
+  .table-modern tbody tr:hover {
+    background: #fafdf9;
+  }
+}

@@ -1,170 +1,142 @@
 <app-sidebar></app-sidebar>
-<div class="content-wrapper">
-    <!-- Main content -->
-    <section class="content">
-        <div class="row">
-            <!-- Left col -->
-            <section class="col-lg-12 connectedSortable">
-                <!-- Custom tabs (Charts with tabs)-->
-                <!-- /.card -->
-                <!-- Content Wrapper. Contains page content -->
-                <div class="wrapper">
-                    <!-- Content Header (Page header) -->
-                    <section class="content-header">
-                        <div class="container-fluid">
-                            
-                            <div class="row mb-2">
-                                <div class="col-sm-6">
-                                    <h1>Liste des medicaments</h1>
-
-                                </div>
-                                <div class="col-sm-6">
-
-                                    <h6 class="btn btn-primary btn-md float-sm-right"
-                                        *ngIf="gestionnaireViewMenu || logistiqueViewMenu">
-                                        <i class="fas fa-list">
-                                        </i>
-                                        <a href="dashboard/medicaments/new-medicament"
-                                            style="color: white; font-size: 15px;font-weight: 600;"> Ajouter un
-                                            medicament</a>
-                                    </h6>
-                                </div>
-                            </div>
-                        </div><!-- /.container-fluid -->
-                    </section>
-                    <section class="content">
-
-                        <!-- Default box -->
-                        <!-- /.card -->
-                        <div class="row">
-                            <div class="col-12">
-                                <div class="card">
-                                    <div class="card-header">
-                                        <h3 class="card-title">Liste des médicaments</h3>
-
-
-                                        <div class="card-tools">
-                                            <div class="input-group input-group-sm" style="width: 150px;">
-                                                <input type="text" name="table_search" class="form-control float-right"
-                                                    placeholder="Recherche" [(ngModel)]="searchTerm"
-                                                    (input)="filterMedicaments()">
-
-                                                <div class="input-group-append">
-                                                    <button type="submit" class="btn btn-default">
-                                                        <i class="fas fa-search"></i>
-                                                    </button>
-                                                </div>
-                                                <button type="button" class="btn btn-tool" data-card-widget="collapse"
-                                                    title="Collapse">
-                                                    <i class="fas fa-minus"></i>
-                                                </button>
-                                            </div>
-
-                                        </div>
-                                    </div>
-                                    <!-- /.card-header -->
-                                    <div class="card-body table-responsive p-0" style="height: 300px;">
-                                        <table class="table table-head-fixed text-nowrap">
-                                            <thead>
-                                                <tr>
-                                                    <th style="width: 1%">
-                                                        #
-                                                    </th>
-                                                    <th style="width: 20%">
-                                                        Nom Commercial
-                                                    </th>
-                                                    <th style="width: 15%">
-                                                        Catégorie
-                                                    </th>
-                                                    <th style="width: 15%">
-                                                        Forme
-                                                    </th>
-                                                    <th style="width: 15%">
-                                                        Dosage
-                                                    </th>
-                                                    <th style="width: 8%" class="text-center">
-                                                        Date d'entrée en stock
-                                                    </th>
-                                                    <!-- <th style="width: 20%" class="text-center">
-                                                        Actions
-                                                    </th> -->
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr *ngFor="let medoc of filteredData">
-                                                    <td>
-                                                        #
-                                                    </td>
-                                                    <td>
-                                                        <strong>
-                                                            {{medoc.nom_commercial}}
-                                                        </strong>
-                                                    </td>
-                                                    <td>
-                                                        {{medoc.categorie}}
-                                                    </td>
-                                                    <td>
-                                                        {{medoc.forme}}
-                                                    </td>
-                                                    <td>
-                                                        {{medoc.dosage}}
-                                                    </td>
-                                                    <!-- <td class="project_progress">
-                                                        <div class="progress progress-sm">
-                                                            <div class="progress-bar bg-green" role="progressbar"
-                                                                aria-valuenow="27" aria-valuemin="0" aria-valuemax="100"
-                                                                [style.width.%]="medoc.quantite_dispo">
-                                                            </div>
-                                                        </div>
-                                                        <small>
-                                                            {{medoc.quantite_dispo}} en stock
-                                                        </small>
-                                                    </td> -->
-                                                    <!-- <td class="project-state">
-                                                        <strong>
-                                                            {{medoc.date_peremption}}
-                                                        </strong>
-                                                    </td> -->
-                                                    <td class="project-state">
-                                                        <strong>
-                                                            {{medoc.date_entree_stock | date: 'dd/MM/yyyy HH:mm'}}
-                                                        </strong>
-                                                    </td>
-                                                    <!-- <td class=" text-center">
-                                                        <button class="btn btn-primary btn-sm"
-                                                            (click)="viewMedicament(medoc)">
-                                                            <i class="fas fa-eye">
-                                                            </i> Voir plus
-                                                        </button>
-                                                    </td> -->
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                    <!-- /.card-body -->
-                                </div>
-                                <!-- /.card -->
-                            </div>
-                        </div>
-
-                    </section>
-                    <!-- /.content -->
-                </div>
-                <!-- /.content-wrapper -->
-
-                <!-- /.card -->
-            </section>
-            <!-- /.Left col -->
-            <!-- right col (We are only adding the ID to make the widgets sortable)-->
-            <!-- <section class="col-lg-5 connectedSortable">
-                
-            </section> -->
-            <!-- right col -->
+<div class="content-wrapper app-page">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-3 align-items-center">
+        <div class="col-sm-6">
+          <h1 class="page-title">Liste des médicaments</h1>
+          <p class="page-lead">Consultez et gérez l'inventaire de l'infirmerie.</p>
         </div>
-    </section>
-    <!-- /.content -->
-    <br><br><br>
-</div>
-<!-- /.content-wrapper -->
+        <div class="col-sm-6">
+          <div class="page-toolbar float-sm-right">
+            <button class="btn btn-outline-secondary btn-sm" (click)="exporter()">
+              <i class="fas fa-file-export"></i> Exporter
+            </button>
+          </div>
+        </div>
+      </div>
 
+      <div class="row quick-actions">
+        <div class="col-lg-3 col-md-6 mb-3" *ngIf="canManageMedicaments(role)">
+          <a routerLink="/dashboard/medicaments/new-medicament" class="action-card action-card--link">
+            <i class="fas fa-plus-circle action-icon"></i>
+            <div>
+              <strong>Nouveau médicament</strong>
+              <small>Créer une fiche produit</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3" *ngIf="canManageMedicaments(role)">
+          <a routerLink="/dashboard/medicaments/ajustement-stock" class="action-card action-card--link">
+            <i class="fas fa-exchange-alt action-icon"></i>
+            <div>
+              <strong>Ajustement de stock</strong>
+              <small>Entrée ou sortie</small>
+            </div>
+          </a>
+        </div>
+        <div class="mb-3" [ngClass]="canManageMedicaments(role) ? 'col-lg-3 col-md-6' : 'col-lg-6 col-md-6'">
+          <div class="action-card action-card--active">
+            <i class="fas fa-list action-icon"></i>
+            <div>
+              <strong>Liste des médicaments</strong>
+              <small>Consulter l'inventaire</small>
+            </div>
+          </div>
+        </div>
+        <div class="mb-3" [ngClass]="canManageMedicaments(role) ? 'col-lg-3 col-md-6' : 'col-lg-6 col-md-6'">
+          <a routerLink="/dashboard/medicaments/histo-approvisionnement" class="action-card action-card--link">
+            <i class="fas fa-history action-icon"></i>
+            <div>
+              <strong>Historique d'approvisionnement</strong>
+              <small>Mouvements de stock</small>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="card card-modern">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap">
+          <h3 class="card-title mb-0">Inventaire</h3>
+          <div class="d-flex align-items-center flex-wrap mt-2 mt-md-0">
+            <select class="form-control form-control-sm mr-2 mb-1 mb-md-0" style="width:auto"
+              [(ngModel)]="statutFiltre" (change)="onStatutChange()">
+              <option value="actifs">Actifs</option>
+              <option value="inactifs">Inactifs</option>
+              <option value="tous">Tous</option>
+            </select>
+            <div class="input-group input-group-sm" style="width: 180px;">
+              <input type="text" class="form-control" placeholder="Recherche"
+                [(ngModel)]="searchTerm" (input)="filterMedicaments()">
+              <div class="input-group-append">
+                <button type="button" class="btn btn-default"><i class="fas fa-search"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-body table-responsive p-0">
+          <p *ngIf="loading" class="p-3 text-muted mb-0">Chargement…</p>
+          <table class="table table-hover table-modern mb-0" *ngIf="!loading">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nom du médicament</th>
+                <th>Catégorie</th>
+                <th class="text-center">Quantité disponible</th>
+                <th class="text-center">Seuil d'alerte</th>
+                <th class="text-center">Date d'expiration</th>
+                <th class="text-center">Statut</th>
+                <th class="text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let medoc of filteredData; let i = index">
+                <td>{{ i + 1 }}</td>
+                <td><strong>{{ medoc.nom_commercial }}</strong></td>
+                <td>{{ medoc.categorie }}</td>
+                <td class="text-center">{{ medoc.quantite_dispo ?? 0 }}</td>
+                <td class="text-center">{{ medoc.seuil_minimum ?? 0 }}</td>
+                <td class="text-center">{{ medoc.date_peremption | date:'dd/MM/yyyy' }}</td>
+                <td class="text-center">
+                  <span class="badge" [class.badge-success]="getStatutLabel(medoc)==='Actif'"
+                    [class.badge-secondary]="getStatutLabel(medoc)!=='Actif'">
+                    {{ getStatutLabel(medoc) }}
+                  </span>
+                </td>
+                <td class="text-center text-nowrap">
+                  <button class="btn btn-info btn-xs mr-1" title="Voir" (click)="viewMedicament(medoc)">
+                    <i class="fas fa-eye"></i>
+                  </button>
+                  <button *ngIf="canManageMedicaments(role)" class="btn btn-warning btn-xs mr-1" title="Modifier"
+                    (click)="editMedicament(medoc)">
+                    <i class="fas fa-edit"></i>
+                  </button>
+                  <button *ngIf="canManageMedicaments(role)" class="btn btn-primary btn-xs mr-1" title="Ajuster stock"
+                    (click)="ajusterStock(medoc)">
+                    <i class="fas fa-exchange-alt"></i>
+                  </button>
+                  <button *ngIf="canToggleStatus()" class="btn btn-xs mr-1"
+                    [class.btn-success]="!isMedicamentActif(medoc)"
+                    [class.btn-secondary]="isMedicamentActif(medoc)"
+                    [title]="isMedicamentActif(medoc) ? 'Désactiver' : 'Activer'"
+                    (click)="toggleStatus(medoc)">
+                    <i class="fas" [class.fa-check]="!isMedicamentActif(medoc)"
+                      [class.fa-ban]="isMedicamentActif(medoc)"></i>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="!filteredData.length">
+                <td colspan="8" class="text-center text-muted p-4">Aucun médicament trouvé.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
 <app-footer></app-footer>

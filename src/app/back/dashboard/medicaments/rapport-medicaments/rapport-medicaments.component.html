@@ -1,0 +1,315 @@
+<app-sidebar></app-sidebar>
+<div class="content-wrapper app-page">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-3 align-items-center">
+        <div class="col-sm-6">
+          <h1 class="page-title">Rapport des médicaments</h1>
+          <p class="page-lead">Inventaire, approvisionnements, réapprovisionnements et mouvements de stock.</p>
+        </div>
+        <div class="col-sm-6">
+          <ol class="breadcrumb float-sm-right">
+            <li class="breadcrumb-item"><a routerLink="/dashboard/home">Accueil</a></li>
+            <li class="breadcrumb-item"><a routerLink="/dashboard/medicaments/list-medicament">Médicaments</a></li>
+            <li class="breadcrumb-item active">Rapport</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="row quick-actions">
+        <div class="col-lg-3 col-md-6 mb-3">
+          <a routerLink="/dashboard/medicaments/new-medicament" class="action-card action-card--link">
+            <i class="fas fa-plus-circle action-icon"></i>
+            <div>
+              <strong>Nouveau médicament</strong>
+              <small>Créer une fiche produit</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+          <a routerLink="/dashboard/medicaments/ajustement-stock" class="action-card action-card--link">
+            <i class="fas fa-exchange-alt action-icon"></i>
+            <div>
+              <strong>Ajustement de stock</strong>
+              <small>Entrée ou sortie</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+          <a routerLink="/dashboard/medicaments/list-medicament" class="action-card action-card--link">
+            <i class="fas fa-list action-icon"></i>
+            <div>
+              <strong>Liste des médicaments</strong>
+              <small>Consulter l'inventaire</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+          <div class="action-card action-card--active">
+            <i class="fas fa-file-alt action-icon"></i>
+            <div>
+              <strong>Rapport</strong>
+              <small>Statistiques et export</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <ul class="nav nav-pills mb-3 rapport-tabs">
+        <li class="nav-item">
+          <a class="nav-link" [class.active]="activeTab === 'inventaire'" href="javascript:void(0)"
+            (click)="activeTab = 'inventaire'">Inventaire</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" [class.active]="activeTab === 'mouvements'" href="javascript:void(0)"
+            (click)="activeTab = 'mouvements'">Approvisionnements & mouvements</a>
+        </li>
+      </ul>
+
+      <!-- INVENTAIRE -->
+      <div *ngIf="activeTab === 'inventaire'">
+        <div class="row mb-3">
+          <div class="col-md-4 mb-3">
+            <div class="card card-modern h-100">
+              <div class="card-body text-center">
+                <p class="text-muted mb-1 small">Médicaments actifs</p>
+                <h2 class="mb-0">{{ totalActifs }}</h2>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4 mb-3">
+            <div class="card card-modern h-100">
+              <div class="card-body text-center">
+                <p class="text-muted mb-1 small">Stock faible (≤ {{ seuilMinimum }})</p>
+                <h2 class="mb-0 text-warning">{{ stockFaible }}</h2>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4 mb-3">
+            <div class="card card-modern h-100">
+              <div class="card-body text-center">
+                <p class="text-muted mb-1 small">Ruptures</p>
+                <h2 class="mb-0 text-danger">{{ ruptures }}</h2>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-modern mb-3">
+          <div class="card-header d-flex align-items-center justify-content-between flex-wrap">
+            <h3 class="card-title mb-0">Filtres inventaire</h3>
+            <div class="page-toolbar mt-2 mt-md-0">
+              <button type="button" class="btn btn-outline-secondary btn-sm mr-1" (click)="reinitialiserInventaire()">
+                Réinitialiser
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" (click)="exporterInventaire()"
+                [disabled]="!filteredMedicaments.length">
+                <i class="fas fa-file-export mr-1"></i> Exporter CSV
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-6 form-group mb-0">
+                <label>Recherche</label>
+                <input type="text" class="form-control" [(ngModel)]="filtreMedoc" (input)="applyInventaireFilters()"
+                  placeholder="Nom ou catégorie">
+              </div>
+              <div class="col-md-6 form-group mb-0">
+                <label>Statut</label>
+                <select class="form-control" [(ngModel)]="filtreStatut" (change)="applyInventaireFilters()">
+                  <option value="actifs">Actifs</option>
+                  <option value="inactifs">Inactifs</option>
+                  <option value="tous">Tous</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-modern">
+          <div class="card-header">
+            <h3 class="card-title mb-0">Liste des médicaments</h3>
+          </div>
+          <div class="card-body table-responsive p-0">
+            <table class="table table-hover table-modern mb-0">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Catégorie</th>
+                  <th class="text-center">Quantité</th>
+                  <th class="text-center">Seuil</th>
+                  <th class="text-center">Expiration</th>
+                  <th class="text-center">État stock</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let m of filteredMedicaments">
+                  <td><strong>{{ m.nom_commercial }}</strong></td>
+                  <td>{{ m.categorie }}</td>
+                  <td class="text-center">{{ m.quantite_dispo ?? 0 }}</td>
+                  <td class="text-center">{{ m.seuil_minimum ?? seuilMinimum }}</td>
+                  <td class="text-center">{{ m.date_peremption | date:'dd/MM/yyyy' }}</td>
+                  <td class="text-center">
+                    <span class="badge"
+                      [class.badge-success]="getStatutStock(m) === 'OK'"
+                      [class.badge-warning]="getStatutStock(m) === 'Stock faible'"
+                      [class.badge-danger]="getStatutStock(m) === 'Rupture'"
+                      [class.badge-secondary]="getStatutStock(m) === 'Inactif'">
+                      {{ getStatutStock(m) }}
+                    </span>
+                  </td>
+                </tr>
+                <tr *ngIf="!filteredMedicaments.length">
+                  <td colspan="6" class="text-center text-muted p-4">Aucun médicament trouvé.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- MOUVEMENTS -->
+      <div *ngIf="activeTab === 'mouvements'">
+        <div class="row mb-3">
+          <div class="col-md-4 col-lg-2 mb-3">
+            <div class="card card-modern h-100">
+              <div class="card-body text-center py-3">
+                <p class="text-muted mb-1 small">Total mouvements</p>
+                <h3 class="mb-0">{{ totalMouvements }}</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4 col-lg-2 mb-3">
+            <div class="card card-modern h-100">
+              <div class="card-body text-center py-3">
+                <p class="text-muted mb-1 small">Approvisionnements</p>
+                <h3 class="mb-0">{{ nbApprovisionnements }}</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4 col-lg-2 mb-3">
+            <div class="card card-modern h-100">
+              <div class="card-body text-center py-3">
+                <p class="text-muted mb-1 small">Réapprovisionnements</p>
+                <h3 class="mb-0">{{ nbReapprovisionnements }}</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4 col-lg-2 mb-3">
+            <div class="card card-modern h-100">
+              <div class="card-body text-center py-3">
+                <p class="text-muted mb-1 small">Entrées</p>
+                <h3 class="mb-0">{{ nbEntrees }}</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4 col-lg-2 mb-3">
+            <div class="card card-modern h-100">
+              <div class="card-body text-center py-3">
+                <p class="text-muted mb-1 small">Sorties</p>
+                <h3 class="mb-0">{{ nbSorties }}</h3>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4 col-lg-2 mb-3">
+            <div class="card card-modern h-100">
+              <div class="card-body text-center py-3">
+                <p class="text-muted mb-1 small">Qty entrées / sorties</p>
+                <h3 class="mb-0 small">{{ qtyEntrees }} / {{ qtySorties }}</h3>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-modern mb-3">
+          <div class="card-header d-flex align-items-center justify-content-between flex-wrap">
+            <h3 class="card-title mb-0">Filtres mouvements</h3>
+            <div class="page-toolbar mt-2 mt-md-0">
+              <button type="button" class="btn btn-outline-secondary btn-sm mr-1" (click)="reinitialiserMouvements()">
+                Réinitialiser
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" (click)="exporterMouvements()"
+                [disabled]="!filteredMouvements.length">
+                <i class="fas fa-file-export mr-1"></i> Exporter CSV
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-3 form-group">
+                <label>Médicament</label>
+                <input type="text" class="form-control" [(ngModel)]="filtreMouvementMedoc"
+                  (input)="applyMouvementFilters()" placeholder="Nom du médicament">
+              </div>
+              <div class="col-md-3 form-group">
+                <label>Type d'opération</label>
+                <select class="form-control" [(ngModel)]="filtreTypeMouvement" (change)="applyMouvementFilters()">
+                  <option value="">Tous</option>
+                  <option value="Approvisionnement">Approvisionnement</option>
+                  <option value="Re-approvisionnement">Réapprovisionnement</option>
+                  <option value="Entrée">Entrée</option>
+                  <option value="Sortie">Sortie</option>
+                </select>
+              </div>
+              <div class="col-md-3 form-group">
+                <label>Date début</label>
+                <input type="date" class="form-control" [(ngModel)]="filtreDateDebut" (change)="applyMouvementFilters()">
+              </div>
+              <div class="col-md-3 form-group mb-0">
+                <label>Date fin</label>
+                <input type="date" class="form-control" [(ngModel)]="filtreDateFin" (change)="applyMouvementFilters()">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-modern">
+          <div class="card-header">
+            <h3 class="card-title mb-0">Historique des mouvements</h3>
+          </div>
+          <div class="card-body table-responsive p-0">
+            <p *ngIf="loading" class="p-3 text-muted mb-0">Chargement…</p>
+            <table class="table table-hover table-modern mb-0" *ngIf="!loading">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Médicament</th>
+                  <th>Type</th>
+                  <th class="text-center">Quantité</th>
+                  <th>Note</th>
+                  <th>Utilisateur</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let h of filteredMouvements">
+                  <td>{{ h.date_action | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ getMedicamentName(h) }}</td>
+                  <td>
+                    <span class="badge"
+                      [class.badge-success]="(h.type_action || '').includes('Entrée') || (h.type_action || '').includes('Approvisionnement')"
+                      [class.badge-warning]="(h.type_action || '').includes('Sortie')"
+                      [class.badge-info]="(h.type_action || '').includes('Re-appro')">
+                      {{ h.type_action }}
+                    </span>
+                  </td>
+                  <td class="text-center">{{ h.quantite ?? '—' }}</td>
+                  <td>{{ h.texte_sur_action }}</td>
+                  <td>{{ h.nom_utilisateur }}</td>
+                </tr>
+                <tr *ngIf="!filteredMouvements.length">
+                  <td colspan="6" class="text-center text-muted p-4">Aucun mouvement trouvé.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<app-footer></app-footer>

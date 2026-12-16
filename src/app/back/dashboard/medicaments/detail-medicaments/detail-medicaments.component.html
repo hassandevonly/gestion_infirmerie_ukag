@@ -1,5 +1,5 @@
 <app-sidebar></app-sidebar>
-<div class="content-wrapper">
+<div class="content-wrapper app-page">
     <!-- Main content -->
     <section class="content">
         <div class="row">
@@ -12,20 +12,22 @@
                     <!-- Content Header (Page header) -->
                     <section class="content-header">
                         <div class="container-fluid">
-                            <div class="row mb-2">
+                            <div class="row mb-2 align-items-center">
                                 <div class="col-sm-6">
-                                    <h1>Liste des medicaments</h1>
-
+                                    <h1 class="page-title">Détail du médicament</h1>
+                                    <p class="page-lead mb-0" *ngIf="realtimeData">{{ realtimeData.nom_commercial }}</p>
                                 </div>
                                 <div class="col-sm-6">
-
-                                    <h6 class="btn btn-primary btn-md float-sm-right" *ngIf="gestionnaireViewMenu || logistiqueViewMenu">
-                                        <i class="fas fa-list">
-                                        </i>
-                                        <a href="dashboard/medicaments/new-medicament"
-                                            style="color: white; font-size: 15px;font-weight: 600;" > Ajouter un
-                                            medicament</a>
-                                    </h6>
+                                    <ol class="breadcrumb float-sm-right mb-2">
+                                        <li class="breadcrumb-item"><a routerLink="/dashboard/home">Accueil</a></li>
+                                        <li class="breadcrumb-item"><a routerLink="/dashboard/medicaments/list-medicament">Médicaments</a></li>
+                                        <li class="breadcrumb-item active">{{ realtimeData?.nom_commercial || 'Détail' }}</li>
+                                    </ol>
+                                    <a routerLink="/dashboard/medicaments/new-medicament"
+                                        class="btn btn-primary btn-sm float-sm-right"
+                                        *ngIf="canManageMedicaments(role)">
+                                        <i class="fas fa-plus mr-1"></i> Ajouter un médicament
+                                    </a>
                                 </div>
                             </div>
                         </div><!-- /.container-fluid -->
@@ -38,7 +40,7 @@
                             <div class="col-12">
                                 <div class="card">
                                     <div class="card-header">
-                                        <h3 class="card-title">Liste des consultations</h3>
+                                        <h3 class="card-title">Fiche produit</h3>
 
 
                                         

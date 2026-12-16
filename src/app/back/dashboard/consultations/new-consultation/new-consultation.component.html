@@ -1,148 +1,154 @@
 <app-sidebar></app-sidebar>
-<!-- Content Wrapper. Contains page content -->
-<div class="content-wrapper">
-    <!-- Content Header (Page header) -->
-    <section class="content-header">
-        <div class="container-fluid">
-            <div class="row mb-2">
-                <div class="col-sm-6">
-                    <h1>Nouvelle Consultation</h1>
+<div class="content-wrapper app-page">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-3 align-items-center">
+        <div class="col-sm-6">
+          <h1 class="page-title">Nouvelle consultation</h1>
+          <p class="page-lead">Enregistrez une consultation et le dossier médical du patient.</p>
+        </div>
+        <div class="col-sm-6">
+          <ol class="breadcrumb float-sm-right">
+            <li class="breadcrumb-item"><a routerLink="/dashboard/home">Accueil</a></li>
+            <li class="breadcrumb-item"><a routerLink="/dashboard/consultation/all-consultation">Consultations</a></li>
+            <li class="breadcrumb-item active">Nouvelle</li>
+          </ol>
+        </div>
+      </div>
 
-                </div>
-                <div class="col-sm-6">
-                    <h6 class="btn btn-warning btn-md float-sm-right">
-                        <i class="fas fa-list">
-                        </i>
-                        <a href="dashboard/consultation/all-consultation"
-                            style="color: black; font-size: 15px;font-weight: 600;"> Liste des consultations</a>
-                    </h6>
-                </div>
+      <div class="row quick-actions">
+        <div class="col-md-4 mb-3">
+          <div class="action-card action-card--active">
+            <i class="fas fa-user-md action-icon"></i>
+            <div>
+              <strong>Nouvelle consultation</strong>
+              <small>Créer une fiche patient</small>
             </div>
-        </div><!-- /.container-fluid -->
-    </section>
-
-    <!-- Main content -->
-    <section class="content">
-        <form [formGroup]="consultForm" (ngSubmit)="onSubmit()">
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="card card-primary">
-                        <div class="card-header">
-                            <h3 class="card-title">Informations générales du patient</h3>
-
-                            <div class="card-tools">
-                                <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Collapse">
-                                    <i class="fas fa-minus"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="card-body">
-                            <div class="form-group">
-                                <label for="inputName">Nom</label>
-                                <input type="text" id="inputName" formControlName="nom" class="form-control">
-                            </div>
-                            <!-- <div class="form-group">
-                <label for="inputDescription">Prénom</label>
-                <textarea id="inputDescription" class="form-control" rows="4"></textarea>
-              </div> -->
-
-                            <div class="form-group">
-                                <label for="inputClientCompany">Prénom</label>
-                                <input type="text" id="inputClientCompany" formControlName="prenom"
-                                    class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label for="inputStatus">Genre</label>
-                                <select id="inputStatus" formControlName="genre" class="form-control custom-select">
-                                    <option value="" disabled>Choisissez le sexe</option>
-                                    <option>Homme</option>
-                                    <option>Femme</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="inputProjectLeader">Age</label>
-                                <input type="number" id="inputProjectLeader" formControlName="age" [min]="1" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label for="inputStatus">Type de patient</label>
-                                <select id="inputStatus" formControlName="typePatient" class="form-control custom-select">
-                                    <option value="" disabled>Choisissez le type de patient</option>
-                                    <option>Etudiant</option>
-                                    <option>Enseignant</option>
-                                    <option>Personnel</option>
-                                    <option>Autres</option>
-                                </select>
-                            </div>
-                            <div class="form-group" *ngIf="consultForm.get('typePatient')?.value !== 'Enseignant' && consultForm.get('typePatient')?.value !== 'Personnel' && consultForm.get('typePatient')?.value !== 'Autres'">
-                                <label for="inputProjectLeader">Matricule</label>
-                                <input type="text" id="inputProjectLeader" formControlName="matricule"
-                                    class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label for="inputProjectLeader">Contact</label>
-                                <input type="text" id="inputProjectLeader" formControlName="contact"
-                                    class="form-control">
-                            </div>
-                        </div>
-                        <!-- /.card-body -->
-                    </div>
-                    <!-- /.card -->
-                </div>
-                <div class="col-md-6">
-                    <div class="card card-danger">
-                        <div class="card-header">
-                            <h3 class="card-title">Détails de la consultation</h3>
-
-                            <div class="card-tools">
-                                <button type="button" class="btn btn-tool" data-card-widget="collapse" title="Collapse">
-                                    <i class="fas fa-minus"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="card-body">
-                            <div class="form-group">
-                                <label for="inputName">Motif de la consultation</label>
-                                <input type="text" id="inputName" formControlName="motif" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label for="inputName">Diagnostic Etabli</label>
-                                <input type="text" id="inputName" formControlName="diagnostic" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label for="inputStatus">Médicament prescrit</label>
-                                <select id="inputStatus" multiple formControlName="traitement" class="form-control custom-select">
-                                    <option value="" disabled>Choisissez le medicament</option>
-                                    <option *ngFor="let medoc of filteredData">{{medoc.nom_commercial}}</option>
-                                    <option>Aucune prescription</option>
-                                </select>
-                            </div>
-                            <div class="form-group" *ngIf="consultForm.get('traitement')?.value !== 'Aucune prescription'">
-                                <label for="inputProjectLeader">Quantité</label>
-                                <input type="number" id="inputProjectLeader" [min]="1" formControlName="quantite" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label for="inputStatus">Praticien</label>
-                                <select id="inputStatus" formControlName="praticien" class="form-control custom-select">
-                                    <option value="" disabled>Choisissez le praticien</option>
-                                    <option *ngFor="let data of medecins">{{data.nom}} {{data.prenom}}</option>
-                                </select>
-                            </div>
-                        </div>
-                        <!-- /.card-body -->
-                    </div>
-                    <!-- /.card -->
-                </div>
+          </div>
+        </div>
+        <div class="col-md-4 mb-3">
+          <a routerLink="/dashboard/consultation/all-consultation" class="action-card action-card--link">
+            <i class="fas fa-list action-icon"></i>
+            <div>
+              <strong>Liste des consultations</strong>
+              <small>Consulter l'historique</small>
             </div>
-            <div class="row">
-                <div class="col-12">
-                    <a class="btn btn-danger btn-lg" (click)="formReset()">Annulé</a>
-                    <button type="submit" [disabled]="consultForm.invalid" class="btn btn-success btn-lg float-right">Valider</button>
-                </div>
+          </a>
+        </div>
+        <div class="col-md-4 mb-3">
+          <a routerLink="/dashboard/rapports" class="action-card action-card--link">
+            <i class="fas fa-file-alt action-icon"></i>
+            <div>
+              <strong>Rapport</strong>
+              <small>Statistiques et export</small>
             </div>
-        </form>
-        <br><br>
-    </section>
-    <!-- /.content -->
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <form [formGroup]="consultForm" (ngSubmit)="onSubmit()">
+        <div class="row">
+          <div class="col-lg-8">
+            <div class="card card-modern">
+              <div class="card-header">
+                <h3 class="card-title"><i class="fas fa-stethoscope mr-2 text-primary"></i>Formulaire de consultation</h3>
+              </div>
+              <div class="card-body">
+                <p class="section-label">Informations du patient</p>
+                <div class="row">
+                  <div class="col-md-6 form-group">
+                    <label for="nom">Nom *</label>
+                    <input type="text" id="nom" formControlName="nom" class="form-control" placeholder="Saisir le nom du patient">
+                  </div>
+                  <div class="col-md-6 form-group">
+                    <label for="prenom">Prénom *</label>
+                    <input type="text" id="prenom" formControlName="prenom" class="form-control" placeholder="Saisir le prénom du patient">
+                  </div>
+                  <div class="col-md-6 form-group">
+                    <label for="genre">Genre *</label>
+                    <select id="genre" formControlName="genre" class="form-control">
+                      <option value="" disabled>Choisissez le sexe</option>
+                      <option>Homme</option>
+                      <option>Femme</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6 form-group">
+                    <label for="age">Âge *</label>
+                    <input type="number" id="age" formControlName="age" [min]="1" class="form-control" placeholder="Ex. 22">
+                  </div>
+                  <div class="col-md-6 form-group">
+                    <label for="typePatient">Type de patient *</label>
+                    <select id="typePatient" formControlName="typePatient" class="form-control">
+                      <option value="" disabled>Choisissez le type de patient</option>
+                      <option>Etudiant</option>
+                      <option>Enseignant</option>
+                      <option>Personnel</option>
+                      <option>Autres</option>
+                    </select>
+                  </div>
+                  <div class="col-md-6 form-group"
+                    *ngIf="consultForm.get('typePatient')?.value !== 'Enseignant' && consultForm.get('typePatient')?.value !== 'Personnel' && consultForm.get('typePatient')?.value !== 'Autres'">
+                    <label for="matricule">Matricule</label>
+                    <input type="text" id="matricule" formControlName="matricule" class="form-control" placeholder="Ex. P-2024-XXX">
+                  </div>
+                  <div class="col-md-6 form-group">
+                    <label for="contact">Contact *</label>
+                    <input type="text" id="contact" formControlName="contact" class="form-control" placeholder="Numéro de téléphone">
+                  </div>
+                </div>
+
+                <p class="section-label">Détails de la consultation</p>
+                <div class="row">
+                  <div class="col-12 form-group">
+                    <label for="motif">Motif de consultation *</label>
+                    <textarea id="motif" formControlName="motif" class="form-control" rows="3"
+                      placeholder="Plainte principale du patient ou raison de la visite"></textarea>
+                  </div>
+                  <div class="col-12 form-group">
+                    <label for="diagnostic">Diagnostic *</label>
+                    <input type="text" id="diagnostic" formControlName="diagnostic" class="form-control" placeholder="Diagnostic principal">
+                  </div>
+                  <div class="col-12 form-group">
+                    <app-prescription-lines
+                      formControlName="prescriptionLignes"
+                      [medicaments]="filteredData">
+                    </app-prescription-lines>
+                  </div>
+                  <div class="col-md-6 form-group mb-0">
+                    <label for="praticien">Praticien *</label>
+                    <input
+                      type="text"
+                      id="praticien"
+                      formControlName="praticien"
+                      class="form-control bg-light"
+                      readonly
+                      aria-readonly="true">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div class="info-tip">
+              <i class="fas fa-info-circle mr-2"></i>
+              La date et l'heure de consultation sont enregistrées automatiquement lors de la validation du formulaire.
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-danger" (click)="formReset()">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="consultForm.invalid">
+            <i class="fas fa-check mr-1"></i> Enregistrer la consultation
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
 </div>
-<!-- /.content-wrapper -->
 <app-footer></app-footer>

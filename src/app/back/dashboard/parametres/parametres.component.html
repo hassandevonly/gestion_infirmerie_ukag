@@ -1,0 +1,35 @@
+<app-sidebar></app-sidebar>
+<div class="content-wrapper app-page">
+  <section class="content-header">
+    <div class="container-fluid">
+      <h1 class="page-title">Paramètres</h1>
+      <p class="page-lead">Configuration des alertes et options système.</p>
+    </div>
+  </section>
+  <section class="content">
+    <div class="container-fluid">
+      <div class="card card-modern">
+        <div class="card-header"><h3 class="card-title mb-0">Alertes email</h3></div>
+        <div class="card-body">
+          <p>Configuration SMTP à renseigner dans <code>environment.ts</code> :</p>
+          <ul>
+            <li><strong>smtpHost</strong> — hôte SMTP</li>
+            <li><strong>smtpPort</strong> — port (ex. 587)</li>
+            <li><strong>smtpUser</strong> — identifiant</li>
+            <li><strong>smtpPassword</strong> — mot de passe</li>
+            <li><strong>emailFrom</strong> — expéditeur</li>
+            <li><strong>emailAlertsEnabled</strong> — activer les envois</li>
+            <li><strong>emailApiUrl</strong> — URL backend d'envoi</li>
+          </ul>
+          <p class="text-muted mb-0">
+            État actuel : alertes email
+            <span class="badge" [class.badge-success]="env.emailAlertsEnabled" [class.badge-secondary]="!env.emailAlertsEnabled">
+              {{ env.emailAlertsEnabled ? 'activées' : 'désactivées' }}
+            </span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<app-footer></app-footer>

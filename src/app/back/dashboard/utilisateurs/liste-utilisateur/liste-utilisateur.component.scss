@@ -1,0 +1,170 @@
+.users-list-page {
+  .users-kpi {
+    background: var(--white-color);
+    border: 1px solid var(--ukag-border);
+    border-radius: 12px;
+    padding: 1rem 1.15rem;
+    box-shadow: 0 2px 8px rgba(37, 37, 37, 0.04);
+
+    &__label {
+      display: block;
+      font-family: var(--subtitle-font);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ukag-gray);
+      margin-bottom: 0.25rem;
+    }
+
+    &__value {
+      font-family: var(--title-font);
+      font-size: 1.5rem;
+      color: var(--title-color);
+      line-height: 1.2;
+    }
+
+    &--success .users-kpi__value {
+      color: var(--ukag-primary);
+    }
+
+    &--muted .users-kpi__value {
+      color: var(--ukag-gray);
+    }
+  }
+
+  .users-filters {
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+
+    @media (min-width: 768px) {
+      margin-top: 0;
+    }
+  }
+
+  .users-filter-select {
+    width: auto;
+    min-width: 110px;
+    border-radius: 8px;
+  }
+
+  .users-search {
+    width: 100%;
+    max-width: 240px;
+
+    .input-group-text {
+      background: #fafaf7;
+      border-color: var(--ukag-border);
+      color: var(--ukag-gray);
+    }
+  }
+
+  .user-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .user-avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--ukag-primary-light) 0%, #e8f4e8 100%);
+    border: 2px solid var(--ukag-primary);
+    color: #3d7a3b;
+    font-family: var(--subtitle-font);
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .user-cell__info {
+    min-width: 0;
+
+    strong {
+      font-family: var(--subtitle-font);
+      color: var(--title-color);
+      font-size: 0.95rem;
+    }
+  }
+
+  .user-cell__meta {
+    font-family: var(--body-font);
+    color: var(--ukag-gray);
+    font-size: 0.8rem;
+  }
+
+  .user-email {
+    display: inline-block;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: var(--body-color);
+  }
+
+  .role-badge {
+    font-family: var(--subtitle-font);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.35em 0.65em;
+    border-radius: 6px;
+  }
+
+  .badge-role-admin {
+    background: var(--ukag-navy);
+    color: #fff;
+  }
+
+  .badge-role-medecin {
+    background: #2e6b9e;
+    color: #fff;
+  }
+
+  .badge-role-logistique {
+    background: var(--ukag-primary);
+    color: #fff;
+  }
+
+  .badge-role-gestionnaire {
+    background: #5c4d7a;
+    color: #fff;
+  }
+
+  .badge-role-infirmier {
+    background: var(--ukag-accent);
+    color: var(--ukag-dark);
+  }
+
+  .badge-role-default {
+    background: #e8e4df;
+    color: var(--title-color);
+  }
+
+  .users-actions {
+    display: inline-flex;
+    gap: 0.35rem;
+    flex-wrap: nowrap;
+  }
+
+  .users-empty {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: var(--ukag-gray);
+    font-family: var(--body-font);
+
+    &__icon {
+      font-size: 2.5rem;
+      color: var(--ukag-border);
+      margin-bottom: 0.75rem;
+    }
+  }
+
+  .table-modern tbody tr:hover {
+    background: #fafdf9;
+  }
+}

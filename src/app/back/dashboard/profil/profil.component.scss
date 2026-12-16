@@ -1,0 +1,78 @@
+.profil-page {
+  .profil-hero {
+    padding: 1.5rem;
+
+    &__content {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    &__name {
+      font-family: var(--title-font);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--title-color);
+      margin-bottom: 0.25rem;
+    }
+
+    &__email {
+      font-family: var(--subtitle-font);
+      color: var(--ukag-gray);
+      margin: 0;
+    }
+
+    &__meta {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--ukag-border);
+    }
+  }
+
+  .profil-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--ukag-primary-light) 0%, #e8f4e8 100%);
+    border: 3px solid var(--ukag-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    i {
+      font-size: 1.75rem;
+      color: var(--ukag-primary);
+    }
+  }
+
+  .profil-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .profil-summary {
+    &__item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.65rem 0;
+      border-bottom: 1px solid var(--ukag-border);
+      font-family: var(--subtitle-font);
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      span {
+        color: var(--ukag-gray);
+      }
+
+      strong {
+        color: var(--title-color);
+      }
+    }
+  }
+}

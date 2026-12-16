@@ -1,551 +1,340 @@
-import { Component, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { first, Observable } from 'rxjs';
+import { first } from 'rxjs';
 import { Consultations } from 'src/app/models/consultations/consultations';
 import { HistoApprovisionnement } from 'src/app/models/medicaments/histo-approvisionnement';
-import { Medicaments } from 'src/app/models/medicaments/medicaments';
-import { Utilisateurs } from 'src/app/models/utilisateurs/utilisateurs';
+import { isMedicamentActif } from 'src/app/models/medicaments/medicaments';
+import { SEUIL_STOCK_MINIMUM } from 'src/app/models/medicaments/stock.constants';
 import { AuthService } from 'src/app/services/auth/auth.service';
 import { ConsultationService } from 'src/app/services/consultation/realtime/consultation.service';
 import { HistoApprovisionnementsService } from 'src/app/services/histo-approvisionnements/histo-approvisionnements.service';
 import { MedicamentsService } from 'src/app/services/medicaments/medicaments.service';
-import { UtilisateursService } from 'src/app/services/utilisateurs/utilisateurs.service';
+
+export interface DashboardKpi {
+  label: string;
+  value: number;
+  trend?: string;
+  trendUp?: boolean;
+  icon: string;
+  iconClass: string;
+}
+
+export interface TrendPoint {
+  label: string;
+  value: number;
+}
+
+export interface DiagnosticSlice {
+  label: string;
+  count: number;
+  percent: number;
+  color: string;
+}
+
+export interface StockAlertItem {
+  nom: string;
+  qty: number;
+  reference: number;
+  barPercent: number;
+  badge: string;
+  badgeClass: string;
+}
 
 @Component({
   selector: 'app-accueil',
   templateUrl: './accueil.component.html',
   styleUrls: ['./accueil.component.scss']
 })
-export class AccueilComponent {
-  @ViewChild('zoneAImprimer') zoneAImprimer!: ElementRef;
-  voirOrdonance : boolean = false
-  onsultations$!: Observable<Consultations[]>;
-  userID = ''
-  currentUserData?: Observable<Utilisateurs | null>
-  userData!: Utilisateurs | undefined;
-  voirDashboard = false;
+export class AccueilComponent implements OnInit {
+  role: string | null = null;
   nom_complet = '';
-  medecinViewMenu: boolean = false
-  logistiqueViewMenu: boolean = false
-  gestionnaireViewMenu: boolean = false
-  realtimeData: Consultations[] = [];
-  realtimeDatas: Consultations[] = [];
-  filteredData: Consultations[] = [];
-  filterMedoc: Medicaments[] = []
-  filterHisto: HistoApprovisionnement[] = []
-  dataHisto: HistoApprovisionnement[] = []
-  dataMedoc: Medicaments[] = []
-  totalData = 0
-  totalMedoc = 0
-  totalHisto = 0
-  searchTerm: string = '';
-  logoUrl = 'img/Logo.jpg';
-  medecins: Utilisateurs[] = [];
-  today: string = new Date().toLocaleDateString();
-  histoAppro: HistoApprovisionnement[] = []
-  role : string | null = null
 
+  consultationsJour = 0;
+  consultationsMois = 0;
+  consultationsMoisPrecedent = 0;
+  medocsStockFaible = 0;
+  medocsRupture = 0;
+  totalMedoc = 0;
+  totalHisto = 0;
+
+  consultationTrends: TrendPoint[] = [];
+  diagnosticStats: DiagnosticSlice[] = [];
+  donutGradient = '';
+  stockAlerts: StockAlertItem[] = [];
+  consultationsRecentes: Consultations[] = [];
+  derniersMouvements: HistoApprovisionnement[] = [];
+  kpis: DashboardKpi[] = [];
+
+  lineChartPoints = '';
+  lineChartArea = '';
+  private consultationsLoaded = false;
 
   constructor(
     private authService: AuthService,
-    private route: Router,
-    private router: ActivatedRoute,
+    private route: ActivatedRoute,
+    private router: Router,
     private realConsult: ConsultationService,
     private realMedicament: MedicamentsService,
-    private histoApprovisionnement: HistoApprovisionnementsService,
-    private usersService: UtilisateursService
-
-  ) {
-    
-    const user = this.router.snapshot.data['user'];
-    if (user && user.uid) {
-      this.userID = user.uid;
-      console.log("ID récupéré : " + this.userID);
-
-      this.currentUserData = this.authService.getFilteredUserById(this.userID);
-      if (this.currentUserData) {
-        this.currentUserData.subscribe(
-          data => {
-            if (data) {
-              console.log("Données utilisateur récupérées : ", data);
-              this.nom_complet = data.nom + ' ' + data.prenom;
-              if (data.typeCompte) { // Assuming 'typeCompte' is the intended property
-                console.log("Type de compte : ", data.typeCompte);
-                if (data.typeCompte === 'Logistique') {
-                  this.logistiqueViewMenu = true;
-                  this.gestionnaireViewMenu = true
-                } else if (data.typeCompte === 'Gestionnaire') {
-                  this.gestionnaireViewMenu = true
-                } else if (data.typeCompte === 'Medecin') {
-                  this.medecinViewMenu = true
-                  this.gestionnaireViewMenu = true
-                }
-              } else {
-                console.error("Propriété 'typeCompte' manquante dans les données utilisateur.");
-              }
-            } else {
-              console.error("Aucune donnée utilisateur trouvée pour l'ID : " + this.userID);
-            }
-          },
-          error => {
-            console.error("Erreur lors de la récupération des données utilisateur : ", error);
-          }
-        );
-      } else {
-        console.error("currentUserData est null ou undefined.");
-      }
-    } else {
-      console.error("L'utilisateur ou l'ID est null.");
-    }
-  }
+    private histoService: HistoApprovisionnementsService
+  ) {}
 
   ngOnInit(): void {
-    this.getAllConsultationsSorted()
-    this.getAllMedicament()
-    this.getHistoApprovisionnement()
-    // Si le rôle est un Observable
-    this.authService.getUserRole().pipe(first()).subscribe(role => {
-      this.role = role;
-      console.log('Rôle utilisateur :', this.role);
-    });
-    this.usersService.getUtilisateursMedecins().subscribe(data => {
-      this.medecins = data;
-      console.log("Voici les comptes medecin : " + this.medecins);
-
-    });
-  }
-
-  newConsultation() {
-    this.route.navigate(['/dashboard/consultation/new-consultation']);
-  }
-
-  onLogout() {
-    this.authService.deconnexion().then(() => {
-      this.route.navigate(['/login'])
-    }).catch(error => {
-      console.log('Erreur lors de la déconnexion', error);
-    })
-  }
-
-  getAllConsultationsSorted() {
-    this.realConsult.getAllConsultations().subscribe({
-      next: (data) => {
-        console.log("Data reçue: ", data);
-        this.realtimeData = data.sort((a, b) => a.nom.localeCompare(b.nom)); // Sort alphabetically by patient name
-        this.filteredData = [...this.realtimeData];
-        this.totalData = data.length;
-        console.log("Nombre total de consultations: ", this.totalData);
-      },
-      error: (err) => {
-        console.error('Erreur lors de la récupération des consultations:', err);
-      }
-    });
-  }
-
-  filterConsultations(): void {
-    const term = this.searchTerm.toLowerCase();
-    this.filteredData = this.realtimeData
-      .filter(consult =>
-        (consult.nom?.toLowerCase().includes(term) || '') ||
-        (consult.motif ?? '').toLowerCase().includes(term) ||
-        (consult.matricule ?? '').toLowerCase().includes(term)
-      )
-      .sort((a, b) => (a.nom ?? '').localeCompare(b.nom ?? '')); // Sort alphabetically by patient name
-  }
-
-  getAllMedicament() {
-    this.realMedicament.getAllMedicaments().subscribe({
-      next: (data) => {
-        console.log("Data reçue: ", data);
-        this.dataMedoc = data.sort((a, b) => a.nom_commercial.localeCompare(b.nom_commercial)); // Sort alphabetically
-        this.filterMedoc = [...this.dataMedoc];
-        this.totalMedoc = data.length;
-        console.log("Nombre total de données: ", this.totalData);
-      },
-      error: (err) => {
-        console.error('Erreur lors de la récupération des medicaments:', err);
-      }
-    });
-  }
-
-  getHistoApprovisionnement(){
-    this.histoApprovisionnement.getHistoApprovisionnement().subscribe({
-      next: (data) => {
-        console.log("Data reçue: ", data);
-        this.dataHisto = data.sort((a, b) => a.nom_utilisateur.localeCompare(b.nom_utilisateur)); // Sort alphabetically
-        this.filterHisto = [...this.dataHisto];
-        this.totalHisto = data.length;
-        console.log("Nombre total de données: ", this.totalData);
-      },
-      error: (err) => {
-        console.error('Erreur lors de la récupération des medicaments:', err);
-      }
-    });
-  }
-
-
-
-  filterMedicaments(): void {
-    const term = this.searchTerm.toLowerCase();
-    this.filterMedoc = this.dataMedoc
-      .filter(medoc =>
-        (medoc.nom_commercial?.toLowerCase().includes(term) || '') ||
-        (medoc.categorie ?? '').toLowerCase().includes(term) ||
-        (medoc.forme ?? '').toLowerCase().includes(term)
-      )
-      .sort((a, b) => (a.nom_commercial ?? '').localeCompare(b.nom_commercial ?? '')); // Sort alphabetically
-  }
-
-  viewConsultation(consult: Consultations): void {
-    console.log(consult.id);
-    this.route.navigate(['dashboard/consultations/show-consultation', consult.id]);
-  }
-
-  editConsultation(id: string) {
-    this.route.navigate(['dashboard/consultations/edit-consultation/' + id]);
-  }
-
-  deleteConsultation(consult: Consultations): void {
-    if (!consult.id) {
-      console.error('ID de consultation manquant');
-      return;
+    const user = this.route.snapshot.data['user'];
+    if (user?.uid) {
+      this.authService.getFilteredUserById(user.uid)?.subscribe(data => {
+        if (data) {
+          this.nom_complet = `${data.prenom || ''} ${data.nom || ''}`.trim();
+        }
+      });
     }
 
-    this.realConsult.deleteConsultation(consult.id)
-      .then(() => {
-        console.log('Consultation supprimée avec succès');
-      })
-      .catch(error => {
-        console.error('Erreur lors de la suppression:', error);
-      });
-
-  }
-
-  // imprimerConsultation(consult: Consultations): void {
-  //   const contenu = this.zoneAImprimer.nativeElement.innerHTML;
-  //   const logoUrl = `${location.origin}/assets/img/Logo.jpg`;
-
-  //   const fenetre = window.open('', '', 'height=700,width=900');
-  //   if (fenetre) {
-  //     fenetre.document.write(`
-  //       <html>
-  // <head>
-  //   <title>Ordonnance Médicale</title>
-  //   <style>
-  //     * {
-  //       box-sizing: border-box;
-  //     }
-
-  //     body {
-  //       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  //       padding: 40px;
-  //       color: #2e2e2e;
-  //       background-color: white;
-  //       line-height: 1.6;
-  //     }
-
-  //     .header {
-  //       display: flex;
-  //       align-items: center;
-  //       margin-bottom: 30px;
-  //       border-bottom: 2px solid #444;
-  //       padding-bottom: 10px;
-  //     }
-
-  //     .logo {
-  //       max-width: 100px;
-  //       height: auto;
-  //       margin-right: 20px;
-  //     }
-
-  //     .clinic-info {
-  //       flex: 1;
-  //     }
-
-  //     .clinic-info h2 {
-  //       margin: 0;
-  //       font-size: 22px;
-  //       color: #007b9a;
-  //     }
-
-  //     .clinic-info p {
-  //       margin: 2px 0;
-  //       font-size: 14px;
-  //     }
-
-  //     .patient-info {
-  //       margin: 30px 0;
-  //       font-size: 16px;
-  //     }
-
-  //     .patient-info p {
-  //       margin: 6px 0;
-  //     }
-
-  //     h3 {
-  //       margin-top: 30px;
-  //       color: #007b9a;
-  //       border-bottom: 1px dashed #007b9a;
-  //       padding-bottom: 4px;
-  //     }
-
-  //     .ordonnance-list {
-  //       list-style: disc;
-  //       padding-left: 25px;
-  //       font-size: 15px;
-  //     }
-
-  //     .signature {
-  //       margin-top: 50px;
-  //       font-size: 16px;
-  //     }
-
-  //     .signature p {
-  //       margin: 5px 0;
-  //     }
-  //   </style>
-  // </head>
-  // <body>
-
-  //           <img src="${logoUrl}" alt="Logo" class="logo" />
-  //           ${contenu}
-  //         </body>
-  //       </html>
-  //     `);
-  //     fenetre.document.close();
-  //     fenetre.focus();
-  //     fenetre.print();
-  //     fenetre.close();
-  //   }
-  // }
-  // imprimerConsultation(consultation: Consultations) {
-  //   const imageUrl = window.location.origin + '/assets/img/Logo.jpg';
-  
-  //   const patient = consultation.nom || consultation.prenom || 'Inconnu';
-  //   const date = consultation.dateConsultation || 'Date non précisée';
-  //   const medecin = consultation.nom_medecin || 'Médecin inconnu';
-  //   const traitements: string | string[] = consultation.traitement || ['Aucun traitement'];
-  
-  //   const printWindow = window.open('', '_blank');
-  //   printWindow!.document.write(`
-  //     <html>
-  //       <head>
-  //         <title>Ordonnance Médicale</title>
-  //         <style>
-  //           body {
-  //             font-family: Arial, sans-serif;
-  //             padding: 40px;
-  //             color: #333;
-  //           }
-  //           .header {
-  //             display: flex;
-  //             align-items: center;
-  //             margin-bottom: 30px;
-  //             border-bottom: 2px solid #ccc;
-  //             padding-bottom: 10px;
-  //           }
-  //           .logo {
-  //             width: 100px;
-  //             height: auto;
-  //             margin-right: 20px;
-  //             object-fit: contain;
-  //           }
-  //           .clinic-info h2 {
-  //             margin: 0;
-  //             font-size: 22px;
-  //             color: #2c3e50;
-  //           }
-  //           .clinic-info p {
-  //             margin: 2px 0;
-  //             font-size: 14px;
-  //             color: #555;
-  //           }
-  //           .ordonnance-section {
-  //             margin-top: 30px;
-  //           }
-  //           .ordonnance-section h3 {
-  //             font-size: 18px;
-  //             color: #2980b9;
-  //             border-bottom: 1px solid
-  
-  //             padding-bottom: 5px;
-  //           }
-  //           .ordonnance-list {
-  //             list-style: disc;
-  //             margin-left: 20px;
-  //             margin-top: 10px;
-  //           }
-  //           .signature {
-  //             margin-top: 60px;
-  //             text-align: right;
-  //             font-style: italic;
-  //             color: #555;
-  //           }
-  //         </style>
-  //       </head>
-  //       <body>
-  //         <div class="header">
-  //           <img src="${imageUrl}" class="logo" alt="Logo Clinique" />
-  //           <div class="clinic-info">
-  //             <h2>Clinique Santé+</h2>
-  //             <p>Adresse : 123 Rue de la Santé</p>
-  //             <p>Téléphone : +224 620 00 00 00</p>
-  //             <p>Email : contact@cliniquesanteplus.com</p>
-  //           </div>
-  //         </div>
-  
-  //         <div class="ordonnance-section">
-  //           <h3>Ordonnance Médicale</h3>
-  //           <p><strong>Patient :</strong> ${consultation.nom} ${consultation.prenom}</p>
-  //           <p><strong>Date :</strong> ${consultation.dateConsultation}</p>
-  
-  //           <ul class="ordonnance-list">
-  //             <li>${consultation.traitement}</li>
-              
-  //           </ul>
-  //         </div>
-  
-  //         <div class="signature">
-  //           <p>Dr. ${consultation.nom_medecin}</p>
-  //           <p>Signature :</p>
-  //         </div>
-  
-  //         <script>
-  //           window.onload = function() {
-  //             window.print();
-  //             window.close();
-  //           }
-  //         </script>
-  //       </body>
-  //     </html>
-  //   `);
-  // }
-
-  loadImageAsBase64(url: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.onload = function () {
-        const reader = new FileReader();
-        reader.onloadend = function () {
-          resolve(reader.result as string);
-        };
-        reader.readAsDataURL(xhr.response);
-      };
-      xhr.onerror = reject;
-      xhr.open('GET', url);
-      xhr.responseType = 'blob';
-      xhr.send();
-    });
-  }
-
-  imprimerConsultation(consultation: Consultations) {
-    this.loadImageAsBase64('/assets/img/Logo.jpg').then((base64Logo) => {
-      const patient = `${consultation.nom || ''} ${consultation.prenom || ''}`.trim() || 'Inconnu';
-      const date = consultation.dateConsultation || 'Date non précisée';
-      const medecin = consultation.nom_medecin || 'Médecin inconnu';
-      const traitements = Array.isArray(consultation.traitement)
-        ? consultation.traitement
-        : [consultation.traitement || 'Aucun traitement'];
-  
-      const printWindow = window.open('', '', 'width=900,height=700');
-  
-      if (printWindow) {
-        printWindow.document.write(`
-          <html>
-            <head>
-              <title>Ordonnance Médicale</title>
-              <style>
-                body {
-                  font-family: Arial, sans-serif;
-                  padding: 40px;
-                  color: #333;
-                }
-                .header {
-                  display: flex;
-                  align-items: center;
-                  margin-bottom: 30px;
-                  border-bottom: 2px solid #ccc;
-                  padding-bottom: 10px;
-                }
-                .logo {
-                  width: 100px;
-                  height: auto;
-                  margin-right: 20px;
-                  object-fit: contain;
-                }
-                .clinic-info h2 {
-                  margin: 0;
-                  font-size: 22px;
-                  color: #2c3e50;
-                }
-                .clinic-info p {
-                  margin: 2px 0;
-                  font-size: 14px;
-                  color: #555;
-                }
-                .ordonnance-section {
-                  margin-top: 30px;
-                }
-                .ordonnance-section h3 {
-                  font-size: 18px;
-                  color: #2980b9;
-                  border-bottom: 1px solid #2980b9;
-                  padding-bottom: 5px;
-                }
-                .ordonnance-list {
-                  list-style: disc;
-                  margin-left: 20px;
-                  margin-top: 10px;
-                }
-                .signature {
-                  margin-top: 60px;
-                  text-align: right;
-                  font-style: italic;
-                  color: #555;
-                }
-              </style>
-            </head>
-            <body>
-              <div class="header">
-                <img src="${base64Logo}" class="logo" alt="Logo Clinique" />
-                <div class="clinic-info">
-                  <h2>Infirmerie de l'Université Kofi Annan de Guinée</h2>
-                  <p>Adresse : Nongo C/Lambanyi</p>
-                  <p>Téléphone : +224 620 00 00 00</p>
-                  <p>Email : infirmerie@ukaguinee.org</p>
-                </div>
-              </div>
-  
-              <div class="ordonnance-section">
-                <h3>Ordonnance Médicale</h3>
-                <p><strong>Patient :</strong> ${patient}</p>
-                <p><strong>Date :</strong> ${date}</p>
-  
-                <ul class="ordonnance-list">
-                  ${traitements.map(traitement => `<li>${traitement}</li>`).join('')}
-                </ul>
-              </div>
-  
-              <div class="signature">
-                <p>Dr. ${medecin}</p>
-                <p>Signature :</p>
-              </div>
-            </body>
-          </html>
-        `);
-  
-        printWindow.document.close();
-        printWindow.focus();
-        printWindow.print();
-        printWindow.close();
+    this.loadMedicaments();
+    this.loadHistorique();
+    this.authService.getUserRole().pipe(first()).subscribe(role => {
+      this.role = role;
+      if (role !== 'Logistique') {
+        this.loadConsultations();
+      } else {
+        this.refreshKpis();
       }
-    }).catch(error => {
-      console.error('Erreur lors du chargement du logo :', error);
     });
   }
-  
-  histoApprovisionnements(){
-    this.route.navigateByUrl('dashboard/medicaments/histo-approvisionnement')
+
+  private loadConsultations(): void {
+    this.realConsult.getAllConsultations().subscribe({
+      next: data => {
+        const today = new Date().toISOString().substring(0, 10);
+        const month = today.substring(0, 7);
+        const prevMonthDate = new Date();
+        prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
+        const prevMonth = prevMonthDate.toISOString().substring(0, 7);
+
+        this.consultationsJour = data.filter(c => (c.dateConsultation || '').startsWith(today)).length;
+        this.consultationsMois = data.filter(c => (c.dateConsultation || '').startsWith(month)).length;
+        this.consultationsMoisPrecedent = data.filter(c => (c.dateConsultation || '').startsWith(prevMonth)).length;
+
+        this.consultationsRecentes = [...data]
+          .filter(c => (c.dateConsultation || '').startsWith(today))
+          .sort((a, b) => (b.dateConsultation || '').localeCompare(a.dateConsultation || ''))
+          .slice(0, 5);
+
+        if (!this.consultationsRecentes.length) {
+          this.consultationsRecentes = [...data]
+            .sort((a, b) => (b.dateConsultation || '').localeCompare(a.dateConsultation || ''))
+            .slice(0, 5);
+        }
+
+        this.consultationTrends = this.buildMonthlyTrends(data);
+        this.buildLineChart();
+        this.diagnosticStats = this.buildDiagnostics(data);
+        this.buildDonutGradient();
+        this.consultationsLoaded = true;
+        this.refreshKpis();
+      }
+    });
   }
-  
+
+  private loadMedicaments(): void {
+    this.realMedicament.getAllMedicaments().subscribe({
+      next: data => {
+        const actifs = data.filter(isMedicamentActif);
+        this.totalMedoc = actifs.length;
+        this.medocsRupture = actifs.filter(m => (m.quantite_dispo ?? 0) <= 0).length;
+        this.medocsStockFaible = actifs.filter(m => {
+          const q = m.quantite_dispo ?? 0;
+          return q > 0 && q <= SEUIL_STOCK_MINIMUM;
+        }).length;
+
+        this.stockAlerts = actifs
+          .filter(m => {
+            const q = m.quantite_dispo ?? 0;
+            return q <= SEUIL_STOCK_MINIMUM;
+          })
+          .map(m => {
+            const qty = m.quantite_dispo ?? 0;
+            const ref = Math.max(SEUIL_STOCK_MINIMUM * 4, 20);
+            return {
+              nom: m.nom_commercial || 'Médicament',
+              qty,
+              reference: ref,
+              barPercent: Math.min(100, Math.round((qty / ref) * 100)),
+              badge: qty <= 0 ? 'Rupture' : 'Faible',
+              badgeClass: qty <= 0 ? 'badge-danger' : 'badge-warning'
+            };
+          })
+          .slice(0, 6);
+
+        this.refreshKpis();
+      }
+    });
+  }
+
+  private loadHistorique(): void {
+    this.histoService.getHistoApprovisionnement().subscribe(data => {
+      this.totalHisto = data.length;
+      this.derniersMouvements = data.slice(0, 5);
+      this.refreshKpis();
+    });
+  }
+
+  private refreshKpis(): void {
+    if (this.role === 'Logistique') {
+      this.buildLogistiqueKpis();
+    } else if (this.consultationsLoaded) {
+      this.buildMedicalKpis();
+    }
+  }
+
+  private buildMedicalKpis(): void {
+    const diffMois = this.consultationsMois - this.consultationsMoisPrecedent;
+    this.kpis = [
+      {
+        label: 'Consultations du jour',
+        value: this.consultationsJour,
+        trend: this.consultationsJour > 0 ? `+${this.consultationsJour}` : '0',
+        trendUp: true,
+        icon: 'fas fa-user-md',
+        iconClass: 'kpi-icon--purple'
+      },
+      {
+        label: 'Consultations mensuelles',
+        value: this.consultationsMois,
+        trend: `${diffMois >= 0 ? '+' : ''}${diffMois}`,
+        trendUp: diffMois >= 0,
+        icon: 'fas fa-heartbeat',
+        iconClass: 'kpi-icon--green'
+      },
+      {
+        label: 'Articles en stock faible',
+        value: this.medocsStockFaible + this.medocsRupture,
+        trend: `${this.medocsRupture} rupture(s)`,
+        trendUp: this.medocsRupture === 0,
+        icon: 'fas fa-exclamation-triangle',
+        iconClass: this.medocsRupture === 0 ? 'kpi-icon--green' : 'kpi-icon--red'
+      },
+      {
+        label: 'Consultations aujourd\'hui',
+        value: this.consultationsJour,
+        trend: 'Activité du jour',
+        trendUp: true,
+        icon: 'fas fa-calendar-check',
+        iconClass: 'kpi-icon--blue'
+      }
+    ];
+  }
+
+  private buildLogistiqueKpis(): void {
+    this.kpis = [
+      {
+        label: 'Médicaments actifs',
+        value: this.totalMedoc,
+        icon: 'fas fa-pills',
+        iconClass: 'kpi-icon--purple'
+      },
+      {
+        label: 'Stock faible',
+        value: this.medocsStockFaible,
+        trend: 'Seuil : 5',
+        trendUp: false,
+        icon: 'fas fa-exclamation-triangle',
+        iconClass: 'kpi-icon--red'
+      },
+      {
+        label: 'Ruptures',
+        value: this.medocsRupture,
+        icon: 'fas fa-times-circle',
+        iconClass: 'kpi-icon--orange'
+      },
+      {
+        label: 'Mouvements de stock',
+        value: this.totalHisto,
+        icon: 'fas fa-exchange-alt',
+        iconClass: 'kpi-icon--blue'
+      }
+    ];
+  }
+
+  private buildMonthlyTrends(data: Consultations[]): TrendPoint[] {
+    const labels = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+    const now = new Date();
+    const points: TrendPoint[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = d.toISOString().substring(0, 7);
+      points.push({
+        label: labels[d.getMonth()],
+        value: data.filter(c => (c.dateConsultation || '').startsWith(key)).length
+      });
+    }
+    return points;
+  }
+
+  private buildLineChart(): void {
+    const max = Math.max(...this.consultationTrends.map(p => p.value), 1);
+    const w = 100;
+    const h = 40;
+    const step = w / Math.max(this.consultationTrends.length - 1, 1);
+    const coords = this.consultationTrends.map((p, i) => {
+      const x = i * step;
+      const y = h - (p.value / max) * h;
+      return `${x},${y}`;
+    });
+    this.lineChartPoints = coords.join(' ');
+    this.lineChartArea = `0,${h} ${this.lineChartPoints} ${w},${h}`;
+  }
+
+  private buildDiagnostics(data: Consultations[]): DiagnosticSlice[] {
+    const colors = ['#5BAA59', '#B7B454', '#984D39', '#13274F', '#4C4441'];
+    const counts = new Map<string, number>();
+    data.forEach(c => {
+      const motif = (c.motif || 'Autre').trim();
+      counts.set(motif, (counts.get(motif) || 0) + 1);
+    });
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const total = sorted.reduce((s, [, c]) => s + c, 0) || 1;
+    return sorted.map(([label, count], i) => ({
+      label,
+      count,
+      percent: Math.round((count / total) * 100),
+      color: colors[i % colors.length]
+    }));
+  }
+
+  private buildDonutGradient(): void {
+    if (!this.diagnosticStats.length) {
+      this.donutGradient = 'conic-gradient(#e2e8f0 0deg 360deg)';
+      return;
+    }
+    let acc = 0;
+    const parts = this.diagnosticStats.map(s => {
+      const start = acc;
+      acc += s.percent * 3.6;
+      return `${s.color} ${start}deg ${acc}deg`;
+    });
+    this.donutGradient = `conic-gradient(${parts.join(', ')})`;
+  }
+
+  get isLogistique(): boolean {
+    return this.role === 'Logistique';
+  }
+
+  goToConsultations(): void {
+    this.router.navigate(['/dashboard/consultation/all-consultation']);
+  }
+
+  goToMedicaments(): void {
+    this.router.navigate(['/dashboard/medicaments/list-medicament']);
+  }
+
+  goToAjustement(): void {
+    this.router.navigate(['/dashboard/medicaments/ajustement-stock']);
+  }
+
+  goToHisto(): void {
+    this.router.navigate(['/dashboard/medicaments/histo-approvisionnement']);
+  }
+
+  goToNewConsultation(): void {
+    this.router.navigate(['/dashboard/consultation/new-consultation']);
+  }
 }

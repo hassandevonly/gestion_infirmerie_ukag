@@ -1,16 +1,19 @@
 import { Component } from '@angular/core';
-import { AngularFirestore } from '@angular/fire/compat/firestore';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { Observable } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { Consultations } from 'src/app/models/consultations/consultations';
-import { Medicaments } from 'src/app/models/medicaments/medicaments';
+import { Medicaments, isMedicamentActif } from 'src/app/models/medicaments/medicaments';
 import { Utilisateurs } from 'src/app/models/utilisateurs/utilisateurs';
 import { AuthService } from 'src/app/services/auth/auth.service';
-import { ConsultationsService } from 'src/app/services/consultation/consultations.service';
 import { ConsultationService } from 'src/app/services/consultation/realtime/consultation.service';
 import { MedicamentsService } from 'src/app/services/medicaments/medicaments.service';
-import { UtilisateursService } from 'src/app/services/utilisateurs/utilisateurs.service';
+import { serializePrescription, PrescriptionLine } from 'src/app/models/consultations/prescription-line';
+import {
+  prescriptionAffecteStock,
+  validatePrescriptionStock
+} from 'src/app/utils/prescription-stock.util';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-new-consultation',
@@ -28,19 +31,13 @@ export class NewConsultationComponent {
   searchTerm: string = '';
   totalData = 0
   consultations: Medicaments[] = [];
-  medecins: Utilisateurs[] = [];
-
-
 
   constructor(
     private fb: FormBuilder,
-    private consultationService: ConsultationsService,
-    private afStore: AngularFirestore,
     private realConsult: ConsultationService,
     private router: ActivatedRoute,
     private authService: AuthService,
-    private realMedicament: MedicamentsService,
-    private usersService: UtilisateursService
+    private realMedicament: MedicamentsService
 
   ) {
     this.consultForm = this.fb.group({
@@ -52,9 +49,8 @@ export class NewConsultationComponent {
       contact: ['', Validators.required],
       motif: ['', Validators.required],
       diagnostic: ['', Validators.required],
-      traitement: ['', Validators.required],
+      prescriptionLignes: [[{ medicament: '', quantite: 1 }]],
       praticien: ['', Validators.required],
-      quantite: [''],
       matricule: [''],
     });
 
@@ -70,6 +66,7 @@ export class NewConsultationComponent {
             if (data) {
               console.log("Données utilisateur récupérées : ", data);
               this.userData = data;
+              this.setPraticienConnecte();
             } else {
               console.error("Aucune donnée utilisateur trouvée pour l'ID : " + this.userID);
             }
@@ -85,14 +82,28 @@ export class NewConsultationComponent {
   }
 
   ngOnInit(): void {
-    // this.initForm(); // Initialisation du formulaire
     this.getAllConsultation();
     this.getAllMedicaments();
-    this.usersService.getUtilisateursMedecins().subscribe(data => {
-      this.medecins = data;
-      console.log("Voici les comptes medecin : " + this.medecins);
-
+    this.authService.getCurrentUserProfile().subscribe(profile => {
+      if (profile?.user) {
+        this.userData = profile.user;
+        this.setPraticienConnecte();
+      }
     });
+  }
+
+  private getPraticienNomComplet(): string {
+    if (!this.userData) {
+      return '';
+    }
+    return `${this.userData.nom || ''} ${this.userData.prenom || ''}`.trim();
+  }
+
+  private setPraticienConnecte(): void {
+    const praticien = this.getPraticienNomComplet();
+    if (praticien) {
+      this.consultForm.patchValue({ praticien });
+    }
   }
 
   getAllConsultation() {
@@ -110,63 +121,100 @@ export class NewConsultationComponent {
   // }
 
   //Fonction pour soumettre le formulaire
-  onSubmit() {
-    if (this.consultForm.valid) {
-      const newConsultation: Consultations = {
-        nom: this.consultForm.value.nom,
-        prenom: this.consultForm.value.prenom,
-        matricule: this.consultForm.value.matricule,
-        age: this.consultForm.value.age,
-        typePatient: this.consultForm.value.typePatient,
-        sexe: this.consultForm.value.genre,
-        telephone: this.consultForm.value.contact,
-        motif: this.consultForm.value.motif,
-        dateConsultation: new Date().toISOString().substring(0, 10),
-        heureConsultation: new Date().toISOString().substring(11, 16),
-        diagnostic: this.consultForm.value.diagnostic,
-        traitement: this.consultForm.value.traitement,
-        praticien: this.consultForm.value.praticien,
-        quantite: this.consultForm.value.quantite,
-        nom_medecin: this.userData?.nom + " " + this.userData?.prenom,
-        contact: this.userData?.contact,
-        email: this.userData?.email
+  async onSubmit(): Promise<void> {
+    if (!this.consultForm.valid) {
+      return;
+    }
 
-      };
+    const lignes: PrescriptionLine[] = this.consultForm.value.prescriptionLignes;
+    const medicaments = await firstValueFrom(this.realMedicament.getActiveMedicaments());
+    const stockErrors = validatePrescriptionStock(medicaments, lignes);
 
-      if (this.consultForm.value.traitement == "Aucune prescription") {
-        newConsultation.quantite = '0';
+    if (stockErrors.length) {
+      await Swal.fire({
+        icon: 'error',
+        title: 'Stock insuffisant',
+        html: stockErrors.join('<br>')
+      });
+      return;
+    }
 
+    const prescription = serializePrescription(lignes);
+    const newConsultation: Consultations = {
+      nom: this.consultForm.value.nom,
+      prenom: this.consultForm.value.prenom,
+      matricule: this.consultForm.value.matricule,
+      age: this.consultForm.value.age,
+      typePatient: this.consultForm.value.typePatient,
+      sexe: this.consultForm.value.genre,
+      telephone: this.consultForm.value.contact,
+      motif: this.consultForm.value.motif,
+      dateConsultation: new Date().toISOString().substring(0, 10),
+      heureConsultation: new Date().toISOString().substring(11, 16),
+      diagnostic: this.consultForm.value.diagnostic,
+      traitement: prescription.traitement,
+      praticien: this.consultForm.value.praticien,
+      quantite: prescription.quantite,
+      nom_medecin: this.consultForm.value.praticien,
+      contact: this.userData?.contact,
+      email: this.userData?.email
+    };
+
+    if (this.consultForm.value.typePatient == "Enseignant" || this.consultForm.value.typePatient == "Personnel" || this.consultForm.value.typePatient == "Autres") {
+      newConsultation.matricule = "";
+    }
+
+    const utilisateur = {
+      id: this.userID,
+      nom: this.userData?.nom,
+      prenom: this.userData?.prenom
+    };
+    const noteStock = `Prescription consultation — ${newConsultation.prenom} ${newConsultation.nom}`;
+    let stockDeducted = false;
+
+    try {
+      if (prescriptionAffecteStock(lignes)) {
+        await this.realMedicament.deductPrescriptionStock(lignes, utilisateur, noteStock);
+        stockDeducted = true;
       }
-      if (this.consultForm.value.typePatient == "Enseignant" || this.consultForm.value.typePatient == "Personnel" || this.consultForm.value.typePatient == "Autres") {
-        newConsultation.matricule = ""
+
+      await this.realConsult.addConsultation(newConsultation);
+      this.formReset();
+    } catch (err: unknown) {
+      if (stockDeducted) {
+        try {
+          await this.realMedicament.restorePrescriptionStock(
+            lignes,
+            utilisateur,
+            `Annulation — échec enregistrement consultation (${newConsultation.prenom} ${newConsultation.nom})`
+          );
+        } catch {
+          // ignore rollback failure
+        }
       }
 
-      console.log("Consultation soumise : ", newConsultation);
-
-
-      this.realConsult.addConsultation(newConsultation)
-        .then(() => {
-          console.log('Consultation ajoutée avec succès');
-          this.formReset();
-        })
-        .catch(err => {
-          console.error('Erreur lors de l\'ajout:', err);
-        });
+      const message = err instanceof Error ? err.message : 'Impossible d\'enregistrer la consultation.';
+      await Swal.fire({
+        icon: 'error',
+        title: 'Erreur',
+        text: message
+      });
     }
   }
 
   formReset() {
-    this.consultForm.reset();
+    this.consultForm.reset({
+      prescriptionLignes: [{ medicament: '', quantite: 1 }],
+      praticien: this.getPraticienNomComplet()
+    });
   }
 
   getAllMedicaments() {
-    this.realMedicament.getAllMedicaments().subscribe({
+    this.realMedicament.getActiveMedicaments().subscribe({
       next: (data) => {
-        console.log("Data reçue: ", data);
-        this.realtimeData = data.sort((a, b) => a.nom_commercial.localeCompare(b.nom_commercial)); // Sort alphabetically
-        this.filteredData = [...this.realtimeData];
-        this.totalData = data.length;
-        console.log("Nombre total de données: ", this.totalData);
+        this.realtimeData = data.sort((a, b) => (a.nom_commercial || '').localeCompare(b.nom_commercial || ''));
+        this.filteredData = this.realtimeData.filter(isMedicamentActif);
+        this.totalData = this.filteredData.length;
       },
       error: (err) => {
         console.error('Erreur lors de la récupération des medicaments:', err);

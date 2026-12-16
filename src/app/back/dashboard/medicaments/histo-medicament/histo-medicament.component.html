@@ -1,267 +1,143 @@
 <app-sidebar></app-sidebar>
-<div class="content-wrapper">
-    <section class="content-header">
-        <div class="container-fluid">
-            <!-- Small boxes (Stat box) -->
-            <div class="row">
-
-                <!-- ./col -->
-                <div class="col-lg-2"></div>
-                <div class="col-lg-4 col-6">
-                    <!-- small box -->
-                    <div class="small-box bg-primary">
-                        <div class="inner">
-                            <h3>Vue en Timeline </h3>
-
-                            <p></p>
-                        </div>
-                        <div class="icon">
-                            <i class="ion ion-stats-bars"></i>
-                        </div>
-                        <a class="small-box-footer" (click)="timelineView()">Cliquez ici <i
-                                class="fas fa-arrow-circle-right"></i></a>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-6">
-                    <!-- small box -->
-                    <div class="small-box bg-danger">
-                        <div class="inner">
-                            <h3>Vue en Tableau</h3>
-
-                            <p></p>
-                        </div>
-                        <div class="icon">
-                            <i class="ion ion-pie-graph"></i>
-                        </div>
-                        <a class="small-box-footer" (click)="tableView()">Cliquez ici <i
-                                class="fas fa-arrow-circle-right"></i></a>
-                    </div>
-                </div>
-                <!-- ./col -->
-                <div class="col-lg-2"></div>
-            </div>
-        </div><!-- /.container-fluid -->
-    </section>
-    <!-- Main content -->
-    <section class="content">
-
-        <div class="row">
-            <!-- Left col -->
-            <section class="col-lg-12 connectedSortable">
-                <!-- Custom tabs (Charts with tabs)-->
-                <!-- /.card -->
-                <!-- Content Wrapper. Contains page content -->
-                <div class="wrapper">
-
-                    <!-- Content Header (Page header) -->
-                    <section class="content-header">
-                        <div class="container-fluid">
-                            <div class="row mb-2">
-                                <div class="col-sm-6">
-                                    <h1>Historique de l'approvisionnement</h1>
-                                </div>
-                                <div class="col-sm-6">
-                                    <!-- <ol class="breadcrumb float-sm-right">
-                                        <li class="breadcrumb-item"><a href="#">Home</a></li>
-                                        <li class="breadcrumb-item active">Timeline</li>
-                                    </ol> -->
-                                </div>
-                            </div>
-                        </div><!-- /.container-fluid -->
-                    </section>
-
-                    <!-- Main content -->
-                    <section class="content">
-                        <div class="container-fluid">
-
-                            <!-- Timelime example  -->
-                            <div class="row">
-                                <div class="col-md-12">
-                                    <!-- The time line -->
-                                    <div *ngIf="timelinedView">
-                                        <div class="timeline" *ngFor="let histo of filteredData">
-                                            <!-- timeline time label -->
-                                            <div class="time-label">
-                                                <span [ngClass]="{
-                                                    'bg-green': histo.type_action === 'Approvisionnement',
-                                                    'bg-red': histo.type_action !== 'Approvisionnement'
-                                                  }">
-                                                    {{ histo.date_action | date:'dd MMM. yyyy' }}
-                                                </span>
-
-
-                                            </div>
-                                            <!-- /.timeline-label -->
-                                            <!-- timeline item -->
-                                            <div>
-                                                <!-- <i class="fas fa-list bg-blue"></i> -->
-                                                <!-- <div class="timeline-item">
-                                                    <span class="time"><i class="fas fa-clock"></i> 12:05</span>
-                                                    <h3 class="timeline-header"><a>Approvisionnement</a></h3>
-    
-                                                    <div class="timeline-body">
-                                                        Etsy doostang zoodles disqus groupon greplin oooj voxy zoodles,
-                                                        weebly ning heekya handango imeem plugg dopplr jibjab, movity
-                                                        jajah plickers sifteo edmodo ifttt zimbra. Babblely odeo kaboodle
-                                                        quora plaxo ideeli hulu weebly balihoo...
-                                                    </div>
-                                                    <div class="timeline-footer">
-                                                        <a class="btn btn-primary btn-sm">Read more</a>
-                                                        <a class="btn btn-danger btn-sm">Delete</a>
-                                                    </div>
-                                                </div> -->
-                                            </div>
-                                            <!-- END timeline item -->
-                                            <!-- timeline item -->
-                                            <div>
-                                                <i class="fas fa-user bg-green"></i>
-                                                <div class="timeline-item">
-                                                    <!-- <span class="time"><i class="fas fa-clock"></i> 5 mins ago</span> -->
-                                                    <h3 class="timeline-header no-border">
-                                                        <a>{{histo.nom_utilisateur}}</a>
-                                                    </h3>
-                                                </div>
-                                            </div>
-                                            <!-- END timeline item -->
-                                            <!-- timeline item -->
-                                            <div>
-                                                <i class="fas fa-comments bg-yellow"></i>
-                                                <div class="timeline-item">
-                                                    <!-- <span class="time"><i class="fas fa-clock"></i> 27 mins ago</span> -->
-                                                    <h3 class="timeline-header"><a>{{histo.type_action}}</a></h3>
-                                                    <div class="timeline-body">
-                                                        {{histo.texte_sur_action}}
-                                                    </div>
-                                                    <div class="timeline-footer">
-                                                        <!-- <a class="btn btn-warning btn-sm">View comment</a> -->
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <!-- END timeline item -->
-                                            <div>
-                                                <i class="fas fa-clock bg-gray"></i>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <!-- /.col -->
-                            </div>
-
-                            <!-- Default box -->
-                            <div class="card" *ngIf="tableauView">
-                                <div class="card-header">
-                                    <h3 class="card-title">Historique de l'approvisionnement</h3>
-
-                                    <div class="card-tools">
-                                        <button type="button" class="btn btn-tool" data-card-widget="collapse"
-                                            title="Collapse">
-                                            <i class="fas fa-minus"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-tool" data-card-widget="remove"
-                                            title="Remove">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="card-body p-0">
-                                    <table class="table">
-                                        <thead>
-                                            <tr>
-                                                <th style="width: 1%">
-                                                    #
-                                                </th>
-                                                <th style="width: 20%">
-                                                    Nom d'utilisateur
-                                                </th>
-                                                <th style="width: 15%">
-                                                    Type Action
-                                                </th>
-                                                <th style="width: 15%">
-                                                    Date Action
-                                                </th>
-                                                <th style="width: 15%">
-                                                    Texte Action
-                                                </th>
-                                                <th style="width: 20%" class="text-center">
-                                                    Actions
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr *ngFor="let histo of filteredData">
-                                                <td>
-                                                    #
-                                                </td>
-                                                <td>
-                                                    <strong>
-                                                        {{histo.nom_utilisateur}}
-                                                    </strong>
-                                                </td>
-                                                <td>
-                                                    {{histo.type_action}}
-                                                </td>
-                                                {{ histo.date_action | date: 'dd MMM. yyyy, HH:mm' }}
-
-                                                <!-- <td class="project_progress">
-                                                    <div class="progress progress-sm">
-                                                        <div class="progress-bar bg-green" role="progressbar"
-                                                            aria-valuenow="27" aria-valuemin="0" aria-valuemax="100"
-                                                            [style.width.%]="medoc.quantite_total">
-                                                        </div>
-                                                    </div>
-                                                    <small>
-                                                        {{histo.date_action}} en stock
-                                                    </small>
-                                                </td> -->
-                                                <td class="project-state">
-                                                    <strong>
-                                                        {{histo.texte_sur_action}}
-                                                    </strong>
-                                                </td>
-                                                <td class=" text-right">
-                                                    <!-- <button class="btn btn-info btn-sm"
-                                                        (click)="editMedicament(medoc.id!)">
-                                                        <i class="fas fa-pencil-alt">
-                                                        </i>
-
-                                                    </button> -->
-                                                    <button class="btn btn-danger btn-sm"
-                                                        >
-                                                        <i class="fas fa-print">
-                                                        </i>
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                    <ng-template #noData>
-                                        <p>Aucune consultation trouvée.</p>
-                                    </ng-template>
-                                </div>
-                                <!-- /.card-body -->
-                            </div>
-                            <!-- /.card -->
-                        </div>
-                        <!-- /.timeline -->
-
-                    </section>
-                    <!-- /.content -->
-                </div>
-                <!-- /.content-wrapper -->
-
-                <!-- /.card -->
-            </section>
-            <!-- /.Left col -->
-            <!-- right col (We are only adding the ID to make the widgets sortable)-->
-            <!-- <section class="col-lg-5 connectedSortable">
-                
-            </section> -->
-            <!-- right col -->
+<div class="content-wrapper app-page">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-3 align-items-center">
+        <div class="col-sm-6">
+          <h1 class="page-title">Historique d'approvisionnement</h1>
+          <p class="page-lead">Consultez tous les mouvements de stock enregistrés.</p>
         </div>
-    </section>
-    <!-- /.content -->
-    <br><br><br>
-</div>
-<!-- /.content-wrapper -->
+        <div class="col-sm-6">
+          <div class="page-toolbar float-sm-right">
+            <button class="btn btn-outline-secondary btn-sm" (click)="exporter()">
+              <i class="fas fa-file-export"></i> Exporter
+            </button>
+          </div>
+        </div>
+      </div>
 
+      <div class="row quick-actions">
+        <div class="col-lg-3 col-md-6 mb-3" *ngIf="canManageMedicaments(role)">
+          <a routerLink="/dashboard/medicaments/new-medicament" class="action-card action-card--link">
+            <i class="fas fa-plus-circle action-icon"></i>
+            <div>
+              <strong>Nouveau médicament</strong>
+              <small>Créer une fiche produit</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3" *ngIf="canManageMedicaments(role)">
+          <a routerLink="/dashboard/medicaments/ajustement-stock" class="action-card action-card--link">
+            <i class="fas fa-exchange-alt action-icon"></i>
+            <div>
+              <strong>Ajustement de stock</strong>
+              <small>Entrée ou sortie</small>
+            </div>
+          </a>
+        </div>
+        <div class="mb-3" [ngClass]="canManageMedicaments(role) ? 'col-lg-3 col-md-6' : 'col-lg-6 col-md-6'">
+          <a routerLink="/dashboard/medicaments/list-medicament" class="action-card action-card--link">
+            <i class="fas fa-list action-icon"></i>
+            <div>
+              <strong>Liste des médicaments</strong>
+              <small>Consulter l'inventaire</small>
+            </div>
+          </a>
+        </div>
+        <div class="mb-3" [ngClass]="canManageMedicaments(role) ? 'col-lg-3 col-md-6' : 'col-lg-6 col-md-6'">
+          <div class="action-card action-card--active">
+            <i class="fas fa-history action-icon"></i>
+            <div>
+              <strong>Historique d'approvisionnement</strong>
+              <small>Mouvements de stock</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="card card-modern mb-3">
+        <div class="card-header">
+          <h3 class="card-title mb-0"><i class="fas fa-filter mr-2 text-primary"></i>Filtres</h3>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <div class="col-md-3 form-group">
+              <label>Médicament</label>
+              <input class="form-control form-control-sm" [(ngModel)]="filtreMedicament"
+                (input)="applyFilters()" placeholder="Nom du médicament">
+            </div>
+            <div class="col-md-2 form-group">
+              <label>Type d'opération</label>
+              <select class="form-control form-control-sm" [(ngModel)]="filtreType" (change)="applyFilters()">
+                <option value="">Tous</option>
+                <option value="Entrée">Entrée</option>
+                <option value="Sortie">Sortie</option>
+                <option value="Approvisionnement">Approvisionnement</option>
+                <option value="Re-approvisionnement">Réapprovisionnement</option>
+              </select>
+            </div>
+            <div class="col-md-2 form-group">
+              <label>Date début</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="filtreDateDebut"
+                (change)="applyFilters()">
+            </div>
+            <div class="col-md-2 form-group">
+              <label>Date fin</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="filtreDateFin"
+                (change)="applyFilters()">
+            </div>
+            <div class="col-md-3 form-group mb-0">
+              <label>Utilisateur</label>
+              <input class="form-control form-control-sm" [(ngModel)]="filtreUtilisateur"
+                (input)="applyFilters()" placeholder="Nom utilisateur">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-modern">
+        <div class="card-header">
+          <h3 class="card-title mb-0">Mouvements de stock</h3>
+        </div>
+        <div class="card-body table-responsive p-0">
+          <table class="table table-hover table-modern mb-0">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Médicament</th>
+                <th>Type d'opération</th>
+                <th class="text-center">Quantité</th>
+                <th>Note</th>
+                <th>Utilisateur</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let h of filteredData">
+                <td>{{ h.date_action | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ getMedicamentName(h) }}</td>
+                <td>
+                  <span class="badge" [class.badge-success]="h.type_action === 'Entrée' || h.type_action === 'Approvisionnement'"
+                    [class.badge-warning]="h.type_action === 'Sortie'"
+                    [class.badge-info]="h.type_action !== 'Entrée' && h.type_action !== 'Sortie' && h.type_action !== 'Approvisionnement'">
+                    {{ h.type_action }}
+                  </span>
+                </td>
+                <td class="text-center">{{ h.quantite ?? '—' }}</td>
+                <td>{{ h.texte_sur_action }}</td>
+                <td>{{ h.nom_utilisateur }}</td>
+              </tr>
+              <tr *ngIf="!filteredData.length">
+                <td colspan="6" class="text-center text-muted p-4">Aucun mouvement trouvé.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
 <app-footer></app-footer>

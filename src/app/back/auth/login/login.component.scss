@@ -1,0 +1,69 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.login-page {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  width: 100%;
+  background-color: transparent !important;
+  overflow: hidden;
+
+  .login-box {
+    position: relative;
+    z-index: 1;
+    width: min(400px, 92vw);
+  }
+
+  .card {
+    border-radius: 12px;
+    border: 1px solid var(--ukag-border, #e5e2dc);
+    box-shadow: 0 8px 32px rgba(19, 39, 79, 0.08);
+    overflow: hidden;
+  }
+
+  .card-primary.card-outline {
+    border-top: 3px solid var(--ukag-primary, #5BAA59);
+  }
+
+  .card-header .h1,
+  .card-header a.h1 {
+    font-family: var(--title-font, 'Playfair Display', serif) !important;
+    font-size: 1.65rem !important;
+    font-weight: 700;
+    color: var(--ukag-navy, #13274F) !important;
+    text-decoration: none !important;
+
+    b {
+      color: var(--ukag-primary, #5BAA59);
+    }
+  }
+
+  .login-box-msg {
+    font-family: var(--subtitle-font, 'Urbanist', sans-serif) !important;
+    color: var(--ukag-gray, #4C4441);
+  }
+
+  .form-control {
+    font-family: var(--body-font, 'Plus Jakarta Sans', sans-serif) !important;
+    border-radius: 8px;
+  }
+
+  .btn-primary {
+    font-family: var(--subtitle-font, 'Urbanist', sans-serif) !important;
+    font-weight: 600;
+    border-radius: 8px;
+  }
+
+  .card-body {
+    padding: 1.5rem 1.75rem 1.75rem;
+  }
+
+  a:not(.h1) {
+    font-family: var(--subtitle-font, 'Urbanist', sans-serif) !important;
+  }
+}

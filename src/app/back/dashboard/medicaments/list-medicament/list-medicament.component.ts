@@ -1,110 +1,120 @@
-import { Component } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Observable } from 'rxjs';
-import { Medicaments } from 'src/app/models/medicaments/medicaments';
-import { Utilisateurs } from 'src/app/models/utilisateurs/utilisateurs';
+import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { first } from 'rxjs';
+import { canManageMedicaments } from 'src/app/constants/role-permissions';
+import { isMedicamentActif, Medicaments } from 'src/app/models/medicaments/medicaments';
 import { AuthService } from 'src/app/services/auth/auth.service';
 import { MedicamentsService } from 'src/app/services/medicaments/medicaments.service';
+import { exportToCsv } from 'src/app/utils/export.util';
+
+type StatutFiltre = 'actifs' | 'inactifs' | 'tous';
 
 @Component({
   selector: 'app-list-medicament',
   templateUrl: './list-medicament.component.html',
   styleUrls: ['./list-medicament.component.scss']
 })
-export class ListMedicamentComponent {
+export class ListMedicamentComponent implements OnInit {
   realtimeData: Medicaments[] = [];
   filteredData: Medicaments[] = [];
-  searchTerm: string = '';
-  totalData = 0
-  consultations: Medicaments[] = [];
-  userID = ''
-  currentUserData?: Observable<Utilisateurs | null>
-  userData!: Utilisateurs | undefined;
-  medecinViewMenu: boolean = false
-  logistiqueViewMenu: boolean = false
-  gestionnaireViewMenu: boolean = false
+  searchTerm = '';
+  statutFiltre: StatutFiltre = 'actifs';
+  role: string | null = null;
+  loading = true;
+  readonly isMedicamentActif = isMedicamentActif;
+  readonly canManageMedicaments = canManageMedicaments;
 
   constructor(
     private realMedicament: MedicamentsService,
     private router: Router,
-    private route: ActivatedRoute,
     private authService: AuthService
-  ) {
-    const user = this.route.snapshot.data['user'];
-    if (user && user.uid) {
-      this.userID = user.uid;
-      console.log("ID récupéré : " + this.userID);
-
-      this.currentUserData = this.authService.getFilteredUserById(this.userID);
-      if (this.currentUserData) {
-        this.currentUserData.subscribe(
-          data => {
-            if (data) {
-              console.log("Données utilisateur récupérées : ", data);
-              if (data.typeCompte) { // Assuming 'typeCompte' is the intended property
-                console.log("Type de compte : ", data.typeCompte);
-                if (data.typeCompte === 'Logistique') {
-                  this.logistiqueViewMenu = true;
-                  this.gestionnaireViewMenu = true
-                } else if (data.typeCompte === 'Gestionnaire') {
-                  this.gestionnaireViewMenu = true
-                } else if (data.typeCompte === 'Medecin') {
-                  this.medecinViewMenu = true
-                  this.gestionnaireViewMenu = true
-                }
-              } else {
-                console.error("Propriété 'typeCompte' manquante dans les données utilisateur.");
-              }
-            } else {
-              console.error("Aucune donnée utilisateur trouvée pour l'ID : " + this.userID);
-            }
-          },
-          error => {
-            console.error("Erreur lors de la récupération des données utilisateur : ", error);
-          }
-        );
-      } else {
-        console.error("currentUserData est null ou undefined.");
-      }
-    } else {
-      console.error("L'utilisateur ou l'ID est null.");
-    }
-  }
+  ) {}
 
   ngOnInit(): void {
-    this.getAllMedicament();
+    this.authService.getUserRole().pipe(first()).subscribe(role => this.role = role);
+    this.loadMedicaments();
   }
 
-  getAllMedicament() {
+  loadMedicaments(): void {
+    this.loading = true;
     this.realMedicament.getAllMedicaments().subscribe({
-      next: (data) => {
-        console.log("Data reçue: ", data);
-        this.realtimeData = data.sort((a, b) => a.nom_commercial.localeCompare(b.nom_commercial)); // Sort alphabetically
-        this.filteredData = [...this.realtimeData];
-        this.totalData = data.length;
-        console.log("Nombre total de données: ", this.totalData);
+      next: data => {
+        this.realtimeData = data.sort((a, b) =>
+          (a.nom_commercial || '').localeCompare(b.nom_commercial || '')
+        );
+        this.applyFilters();
+        this.loading = false;
       },
-      error: (err) => {
-        console.error('Erreur lors de la récupération des medicaments:', err);
-      }
+      error: () => { this.loading = false; }
     });
   }
 
-  filterMedicaments(): void {
+  applyFilters(): void {
     const term = this.searchTerm.toLowerCase();
     this.filteredData = this.realtimeData
-      .filter(medoc =>
-        (medoc.nom_commercial?.toLowerCase().includes(term) || '') ||
-        (medoc.categorie ?? '').toLowerCase().includes(term) ||
-        (medoc.forme ?? '').toLowerCase().includes(term)
-      )
-      .sort((a, b) => (a.nom_commercial ?? '').localeCompare(b.nom_commercial ?? '')); // Sort alphabetically
+      .filter(medoc => {
+        const matchSearch =
+          (medoc.nom_commercial?.toLowerCase().includes(term) || '') ||
+          (medoc.categorie ?? '').toLowerCase().includes(term) ||
+          (medoc.forme ?? '').toLowerCase().includes(term);
+        const actif = isMedicamentActif(medoc);
+        const matchStatut =
+          this.statutFiltre === 'tous' ||
+          (this.statutFiltre === 'actifs' && actif) ||
+          (this.statutFiltre === 'inactifs' && !actif);
+        return matchSearch && matchStatut;
+      });
   }
 
+  filterMedicaments(): void {
+    this.applyFilters();
+  }
+
+  onStatutChange(): void {
+    this.applyFilters();
+  }
+
+  getStatutLabel(medoc: Medicaments): string {
+    return isMedicamentActif(medoc) ? 'Actif' : 'Inactif';
+  }
+
+  canToggleStatus(): boolean {
+    return this.role === 'Admin' || this.role === 'Gestionnaire';
+  }
 
   viewMedicament(medoc: Medicaments): void {
-    console.log(medoc.id);
-    this.router.navigate(['dashboard/medicaments/detail-medicament/', medoc.id]);
+    this.router.navigate(['/dashboard/medicaments/detail-medicament', medoc.id]);
   }
 
+  editMedicament(medoc: Medicaments): void {
+    this.router.navigate(['/dashboard/medicaments/edit-medicament', medoc.id]);
+  }
+
+  ajusterStock(medoc: Medicaments): void {
+    this.router.navigate(['/dashboard/medicaments/ajustement-stock'], {
+      queryParams: { medicamentId: medoc.id }
+    });
+  }
+
+  async toggleStatus(medoc: Medicaments): Promise<void> {
+    if (!medoc.id || !this.canToggleStatus()) return;
+    const actif = isMedicamentActif(medoc);
+    await this.realMedicament.setMedicamentActive(medoc.id, !actif);
+    this.loadMedicaments();
+  }
+
+  exporter(): void {
+    exportToCsv(
+      'medicaments-ukag.csv',
+      ['Nom', 'Catégorie', 'Quantité', 'Seuil', 'Expiration', 'Statut'],
+      this.filteredData.map(m => [
+        m.nom_commercial || '',
+        m.categorie || '',
+        String(m.quantite_dispo ?? 0),
+        String(m.seuil_minimum ?? 0),
+        m.date_peremption || '',
+        this.getStatutLabel(m)
+      ])
+    );
+  }
 }

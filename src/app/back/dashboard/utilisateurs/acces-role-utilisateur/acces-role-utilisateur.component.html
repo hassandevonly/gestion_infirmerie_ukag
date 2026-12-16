@@ -1,0 +1,142 @@
+<app-sidebar></app-sidebar>
+
+<div class="content-wrapper app-page roles-page">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-3 align-items-center">
+        <div class="col-sm-6">
+          <h1 class="page-title">Accès et rôles</h1>
+          <p class="page-lead">Attribuez les rôles et gérez l'activation des comptes.</p>
+        </div>
+        <div class="col-sm-6">
+          <div class="page-toolbar float-sm-right">
+            <a routerLink="/dashboard/utilisateurs/new-utilisateur" class="btn btn-primary btn-sm">
+              <i class="fas fa-user-plus mr-1"></i> Nouvel utilisateur
+            </a>
+            <a routerLink="/dashboard/utilisateurs/list-utilisateur" class="btn btn-outline-secondary btn-sm">
+              <i class="fas fa-list mr-1"></i> Liste
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="row quick-actions">
+        <div class="col-lg-4 col-md-6 mb-3">
+          <a routerLink="/dashboard/utilisateurs/list-utilisateur" class="action-card action-card--link">
+            <i class="fas fa-users action-icon"></i>
+            <div>
+              <strong>Liste des utilisateurs</strong>
+              <small>Vue détaillée des comptes</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-3">
+          <div class="action-card action-card--active">
+            <i class="fas fa-shield-alt action-icon"></i>
+            <div>
+              <strong>Accès et rôles</strong>
+              <small>{{ utilisateurs.length }} compte(s)</small>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-3">
+          <a routerLink="/dashboard/utilisateurs/new-utilisateur" class="action-card action-card--link">
+            <i class="fas fa-user-plus action-icon"></i>
+            <div>
+              <strong>Nouvel utilisateur</strong>
+              <small>Créer un compte</small>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="info-tip mb-3">
+        <i class="fas fa-info-circle mr-1"></i>
+        Modifiez le rôle dans la liste : la mise à jour est enregistrée automatiquement.
+        Admin voit tout · Médecin : consultations · Logistique : médicaments · Gestionnaire : accès étendu.
+      </div>
+
+      <div class="card card-modern">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap">
+          <h3 class="card-title mb-0">Gestion des accès</h3>
+          <div class="input-group input-group-sm roles-search">
+            <input type="text" class="form-control" placeholder="Rechercher…"
+              [(ngModel)]="searchTerm" (input)="filtrer()">
+            <div class="input-group-append">
+              <span class="input-group-text"><i class="fas fa-search"></i></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body table-responsive p-0">
+          <table class="table table-hover table-modern mb-0" *ngIf="utilisateursFiltres.length; else emptyRoles">
+            <thead>
+              <tr>
+                <th>Utilisateur</th>
+                <th class="d-none d-md-table-cell">Email</th>
+                <th>Rôle</th>
+                <th class="text-center">Statut</th>
+                <th class="text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let user of utilisateursFiltres">
+                <td>
+                  <div class="user-cell">
+                    <div class="user-avatar">{{ getInitiales(user) }}</div>
+                    <div>
+                      <strong>{{ user.prenom || '—' }} {{ user.nom || '' }}</strong>
+                      <small class="d-md-none d-block text-muted">{{ user.email }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td class="d-none d-md-table-cell">
+                  <span class="user-email" [title]="user.email">{{ user.email }}</span>
+                </td>
+                <td>
+                  <select class="form-control form-control-sm role-select"
+                    [(ngModel)]="user.typeCompte"
+                    (change)="changerRole(user)">
+                    <option value="Admin">Admin</option>
+                    <option value="Medecin">Médecin</option>
+                    <option value="Infirmier">Infirmier</option>
+                    <option value="Logistique">Logistique</option>
+                    <option value="Gestionnaire">Gestionnaire</option>
+                  </select>
+                </td>
+                <td class="text-center">
+                  <span class="badge" [class.badge-success]="user.status === 'Actif'"
+                    [class.badge-secondary]="user.status !== 'Actif'">
+                    {{ user.status }}
+                  </span>
+                </td>
+                <td class="text-center">
+                  <button type="button" class="btn btn-xs"
+                    [class.btn-outline-danger]="user.status === 'Actif'"
+                    [class.btn-outline-success]="user.status !== 'Actif'"
+                    (click)="basculerStatut(user)">
+                    <i class="fas mr-1" [class.fa-ban]="user.status === 'Actif'"
+                      [class.fa-check]="user.status !== 'Actif'"></i>
+                    {{ user.status === 'Actif' ? 'Désactiver' : 'Activer' }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <ng-template #emptyRoles>
+            <div class="roles-empty">
+              <i class="fas fa-shield-alt roles-empty__icon"></i>
+              <p class="mb-0">Aucun utilisateur à afficher</p>
+            </div>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<app-footer></app-footer>

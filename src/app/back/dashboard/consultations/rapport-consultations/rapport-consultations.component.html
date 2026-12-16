@@ -1,0 +1,166 @@
+<app-sidebar></app-sidebar>
+<div class="content-wrapper app-page">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-3 align-items-center">
+        <div class="col-sm-6">
+          <h1 class="page-title">Rapport des consultations</h1>
+          <p class="page-lead">Statistiques et export de la liste des consultations.</p>
+        </div>
+        <div class="col-sm-6">
+          <ol class="breadcrumb float-sm-right">
+            <li class="breadcrumb-item"><a routerLink="/dashboard/home">Accueil</a></li>
+            <li class="breadcrumb-item"><a routerLink="/dashboard/consultation/all-consultation">Consultations</a></li>
+            <li class="breadcrumb-item active">Rapport</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="row quick-actions">
+        <div class="col-md-4 mb-3">
+          <a routerLink="/dashboard/consultation/new-consultation" class="action-card action-card--link">
+            <i class="fas fa-user-md action-icon"></i>
+            <div>
+              <strong>Nouvelle consultation</strong>
+              <small>Créer une fiche patient</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-md-4 mb-3">
+          <a routerLink="/dashboard/consultation/all-consultation" class="action-card action-card--link">
+            <i class="fas fa-list action-icon"></i>
+            <div>
+              <strong>Liste des consultations</strong>
+              <small>Consulter l'historique</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-md-4 mb-3">
+          <div class="action-card action-card--active">
+            <i class="fas fa-file-alt action-icon"></i>
+            <div>
+              <strong>Rapport</strong>
+              <small>Statistiques et export</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="row mb-3">
+        <div class="col-md-4 mb-3">
+          <div class="card card-modern h-100">
+            <div class="card-body text-center">
+              <p class="text-muted mb-1 small">Total (période filtrée)</p>
+              <h2 class="mb-0">{{ totalConsultations }}</h2>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4 mb-3">
+          <div class="card card-modern h-100">
+            <div class="card-body text-center">
+              <p class="text-muted mb-1 small">Ce mois</p>
+              <h2 class="mb-0">{{ consultationsMois }}</h2>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4 mb-3">
+          <div class="card card-modern h-100">
+            <div class="card-body text-center">
+              <p class="text-muted mb-1 small">Aujourd'hui</p>
+              <h2 class="mb-0">{{ consultationsJour }}</h2>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-lg-4 mb-3">
+          <div class="card card-modern h-100">
+            <div class="card-header">
+              <h3 class="card-title mb-0"><i class="fas fa-chart-pie mr-2 text-primary"></i>Motifs fréquents</h3>
+            </div>
+            <div class="card-body">
+              <ul class="list-unstyled mb-0" *ngIf="topMotifs.length">
+                <li *ngFor="let m of topMotifs" class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                  <span>{{ m.label }}</span>
+                  <span class="badge badge-primary">{{ m.count }} ({{ m.percent }}%)</span>
+                </li>
+              </ul>
+              <p *ngIf="!topMotifs.length" class="text-muted mb-0">Aucune donnée pour cette période.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-8 mb-3">
+          <div class="card card-modern">
+            <div class="card-header d-flex align-items-center justify-content-between flex-wrap">
+              <h3 class="card-title mb-0">Filtres et export</h3>
+              <div class="page-toolbar mt-2 mt-md-0">
+                <button type="button" class="btn btn-outline-secondary btn-sm mr-1" (click)="reinitialiserFiltres()">
+                  Réinitialiser
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" (click)="exporter()" [disabled]="!filteredData.length">
+                  <i class="fas fa-file-export mr-1"></i> Exporter Excel
+                </button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="row">
+                <div class="col-md-4 form-group">
+                  <label>Date début</label>
+                  <input type="date" class="form-control" [(ngModel)]="filtreDateDebut" (change)="applyFilters()">
+                </div>
+                <div class="col-md-4 form-group">
+                  <label>Date fin</label>
+                  <input type="date" class="form-control" [(ngModel)]="filtreDateFin" (change)="applyFilters()">
+                </div>
+                <div class="col-md-4 form-group mb-0">
+                  <label>Motif</label>
+                  <input type="text" class="form-control" [(ngModel)]="filtreMotif" (input)="applyFilters()"
+                    placeholder="Filtrer par motif">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-modern">
+        <div class="card-header">
+          <h3 class="card-title mb-0">Détail des consultations</h3>
+        </div>
+        <div class="card-body table-responsive p-0">
+          <p *ngIf="loading" class="p-3 text-muted mb-0">Chargement…</p>
+          <table class="table table-hover table-modern mb-0" *ngIf="!loading">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Patient</th>
+                <th>Motif</th>
+                <th>Diagnostic</th>
+                <th>Praticien</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of filteredData">
+                <td>{{ c.dateConsultation }}</td>
+                <td><strong>{{ c.nom }} {{ c.prenom }}</strong></td>
+                <td>{{ c.motif }}</td>
+                <td>{{ c.diagnostic }}</td>
+                <td>{{ c.praticien }}</td>
+              </tr>
+              <tr *ngIf="!filteredData.length">
+                <td colspan="5" class="text-center text-muted p-4">Aucune consultation pour ces critères.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<app-footer></app-footer>

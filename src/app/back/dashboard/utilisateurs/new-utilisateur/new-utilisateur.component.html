@@ -1,0 +1,164 @@
+<app-sidebar></app-sidebar>
+
+<div class="content-wrapper app-page new-user-page">
+  <section class="content-header">
+    <div class="container-fluid">
+      <div class="row mb-3 align-items-center">
+        <div class="col-sm-6">
+          <h1 class="page-title">{{ editMode ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur' }}</h1>
+          <p class="page-lead">{{ editMode ? 'Mettez à jour les informations du compte.' : 'Créez un compte et attribuez un rôle d\'accès.' }}</p>
+        </div>
+        <div class="col-sm-6">
+          <div class="page-toolbar float-sm-right">
+            <a routerLink="/dashboard/utilisateurs/list-utilisateur" class="btn btn-outline-secondary btn-sm">
+              <i class="fas fa-list mr-1"></i> Liste des utilisateurs
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="row quick-actions">
+        <div class="col-lg-4 col-md-6 mb-3">
+          <div class="action-card action-card--active">
+            <i class="fas action-icon" [class.fa-user-edit]="editMode" [class.fa-user-plus]="!editMode"></i>
+            <div>
+              <strong>{{ editMode ? 'Modification' : 'Nouvel utilisateur' }}</strong>
+              <small>{{ editMode ? 'Édition du compte' : 'Créer un compte' }}</small>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-3">
+          <a routerLink="/dashboard/utilisateurs/list-utilisateur" class="action-card action-card--link">
+            <i class="fas fa-users action-icon"></i>
+            <div>
+              <strong>Liste des utilisateurs</strong>
+              <small>Consulter les comptes</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-lg-4 col-md-6 mb-3">
+          <a routerLink="/dashboard/utilisateurs/acces-role-utilisateur" class="action-card action-card--link">
+            <i class="fas fa-shield-alt action-icon"></i>
+            <div>
+              <strong>Accès et rôles</strong>
+              <small>Gérer les permissions</small>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="content">
+    <div class="container-fluid">
+      <div class="info-tip mb-3" *ngIf="loadingUser">
+        <i class="fas fa-spinner fa-spin mr-1"></i>
+        Chargement des informations de l'utilisateur…
+      </div>
+
+      <form [formGroup]="utilisateurForm" (ngSubmit)="onSubmitUtilisateur()">
+        <div class="row">
+          <div class="col-lg-6 mb-4">
+            <div class="card card-modern">
+              <div class="card-header">
+                <h3 class="card-title mb-0">
+                  <i class="fas fa-id-card mr-2 text-primary"></i> Informations personnelles
+                </h3>
+              </div>
+              <div class="card-body">
+                <div class="row">
+                  <div class="col-md-6 form-group">
+                    <label for="nom">Nom *</label>
+                    <input type="text" id="nom" formControlName="nom" class="form-control" placeholder="Ex. Diallo">
+                  </div>
+                  <div class="col-md-6 form-group">
+                    <label for="prenom">Prénom *</label>
+                    <input type="text" id="prenom" formControlName="prenom" class="form-control" placeholder="Ex. Aissatou">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="email">Email *</label>
+                  <input type="email" id="email" formControlName="email" class="form-control"
+                    placeholder="utilisateur@ukag.edu">
+                </div>
+                <div class="row">
+                  <div class="col-md-6 form-group">
+                    <label for="contact">Téléphone *</label>
+                    <input type="text" id="contact" formControlName="contact" class="form-control" placeholder="6XX XXX XXX">
+                  </div>
+                  <div class="col-md-6 form-group">
+                    <label for="genre">Genre *</label>
+                    <select id="genre" formControlName="genre" class="form-control">
+                      <option value="" disabled>Choisir</option>
+                      <option value="Masculin">Masculin</option>
+                      <option value="Féminin">Féminin</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-6 mb-4">
+            <div class="card card-modern">
+              <div class="card-header">
+                <h3 class="card-title mb-0">
+                  <i class="fas fa-user-shield mr-2 text-primary"></i> Détails du compte
+                </h3>
+              </div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label for="typeCompte">Rôle *</label>
+                  <select id="typeCompte" formControlName="typeCompte" class="form-control">
+                    <option value="" disabled>Choisir un rôle</option>
+                    <option value="Admin">Admin</option>
+                    <option value="Medecin">Médecin</option>
+                    <option value="Infirmier">Infirmier</option>
+                    <option value="Logistique">Logistique</option>
+                    <option value="Gestionnaire">Gestionnaire</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="matricule">Matricule <span class="text-muted">(facultatif)</span></label>
+                  <input type="text" id="matricule" formControlName="matricule" class="form-control" placeholder="Matricule UKAG">
+                </div>
+                <div class="form-group" *ngIf="!editMode">
+                  <label for="password">Mot de passe *</label>
+                  <input type="password" id="password" formControlName="password" class="form-control"
+                    placeholder="Minimum 6 caractères" autocomplete="new-password">
+                </div>
+                <div class="form-group mb-0">
+                  <label for="status">Statut</label>
+                  <select id="status" formControlName="status" class="form-control">
+                    <option value="Actif">Actif</option>
+                    <option value="Inactif">Inactif</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-tip mt-3" *ngIf="!editMode">
+              <i class="fas fa-info-circle mr-1"></i>
+              Un email de vérification sera envoyé automatiquement à l'adresse indiquée.
+            </div>
+            <div class="info-tip mt-3" *ngIf="editMode">
+              <i class="fas fa-info-circle mr-1"></i>
+              L'adresse email ne peut pas être modifiée ici. Le mot de passe se change depuis le profil utilisateur.
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline-secondary" (click)="annuler()">
+            <i class="fas fa-times mr-1"></i> Annuler
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="utilisateurForm.invalid || loading || loadingUser">
+            <i class="fas fa-save mr-1"></i>
+            {{ loading ? (editMode ? 'Enregistrement…' : 'Création en cours…') : (editMode ? 'Enregistrer les modifications' : 'Créer l\'utilisateur') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+<app-footer></app-footer>

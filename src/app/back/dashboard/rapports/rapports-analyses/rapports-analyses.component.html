@@ -1,0 +1,219 @@
+<app-sidebar></app-sidebar>
+<div class="content-wrapper app-page rapports-page">
+  <section class="content pt-3 pb-4">
+    <div class="container-fluid">
+
+      <div class="rapports-header mb-4">
+        <div>
+          <h1 class="page-title">Rapports et analyses</h1>
+          <p class="page-lead">Consulter les statistiques et les analyses complètes de la plateforme.</p>
+        </div>
+        <div class="rapports-header__actions">
+          <select class="form-control form-control-sm periode-select" [(ngModel)]="periode" (change)="onPeriodeChange()">
+            <option value="all">Toutes les données</option>
+            <option value="year">Année en cours</option>
+            <option value="3m">3 derniers mois</option>
+            <option value="6m">6 derniers mois</option>
+            <option value="12m">12 derniers mois</option>
+            <option value="custom">Période personnalisée</option>
+          </select>
+          <input type="date" class="form-control form-control-sm date-filter" [(ngModel)]="filtreDateDebut"
+            (change)="onDatesChange()" title="Date début">
+          <input type="date" class="form-control form-control-sm date-filter" [(ngModel)]="filtreDateFin"
+            (change)="onDatesChange()" title="Date fin">
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="reinitialiserFiltres()" *ngIf="!loading">
+            Réinitialiser
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="exporter()" [disabled]="loading">
+            <i class="fas fa-download mr-1"></i> Exporter le rapport
+          </button>
+        </div>
+      </div>
+
+      <div class="info-tip mb-3" *ngIf="!loading && canViewConsultations">
+        <i class="fas fa-filter mr-2"></i>
+        <strong>{{ totalConsultations }}</strong> consultation(s) affichée(s)
+        sur <strong>{{ totalConsultationsBase }}</strong> en base
+        <span *ngIf="periodLabel"> — {{ periodLabel }}</span>
+      </div>
+
+      <p *ngIf="loading" class="text-muted">Chargement des données…</p>
+
+      <ng-container *ngIf="!loading">
+        <!-- KPIs -->
+        <div class="row mb-4">
+          <div class="col-xl-3 col-md-6 mb-3" *ngFor="let kpi of kpis">
+            <div class="report-kpi">
+              <div class="report-kpi__top">
+                <div class="report-kpi__icon" [ngClass]="kpi.iconClass">
+                  <i [class]="kpi.icon"></i>
+                </div>
+                <span *ngIf="kpi.trend" class="report-kpi__trend" [class.report-kpi__trend--up]="kpi.trendUp"
+                  [class.report-kpi__trend--down]="kpi.trendUp === false">
+                  {{ kpi.trend }}
+                </span>
+              </div>
+              <h2 class="report-kpi__value">{{ kpi.value }}</h2>
+              <p class="report-kpi__label">{{ kpi.label }}</p>
+              <small class="report-kpi__sub">{{ kpi.sub }}</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Graphiques principaux -->
+        <div class="row mb-4" *ngIf="canViewConsultations">
+          <div class="col-lg-7 mb-4 mb-lg-0">
+            <div class="card card-modern h-100">
+              <div class="card-header">
+                <h3 class="card-title mb-0">Tendances des consultations</h3>
+              </div>
+              <div class="card-body">
+                <div class="chart-legend mb-2">
+                  <span><i class="legend-dot legend-dot--navy"></i> Consultations</span>
+                  <span><i class="legend-dot legend-dot--green"></i> Patients uniques</span>
+                </div>
+                <svg viewBox="0 0 100 48" preserveAspectRatio="none" class="dual-line-chart" *ngIf="monthPoints.length">
+                  <polyline [attr.points]="lineConsultPoints" fill="none" stroke="#13274F" stroke-width="1.2"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+                  <polyline [attr.points]="linePatientsPoints" fill="none" stroke="#5BAA59" stroke-width="1.2"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div class="chart-labels">
+                  <span *ngFor="let p of monthPoints">{{ p.label }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-5">
+            <div class="card card-modern h-100">
+              <div class="card-header">
+                <h3 class="card-title mb-0">Consommation de médicaments</h3>
+              </div>
+              <div class="card-body">
+                <div class="bar-chart" *ngIf="medocBars.length">
+                  <div class="bar-chart__item" *ngFor="let bar of medocBars">
+                    <div class="bar-chart__bar-wrap">
+                      <div class="bar-chart__bar" [style.height.%]="bar.heightPercent">
+                        <span class="bar-chart__val">{{ bar.value }}</span>
+                      </div>
+                    </div>
+                    <span class="bar-chart__label">{{ bar.label }}</span>
+                  </div>
+                </div>
+                <p *ngIf="!medocBars.length" class="text-muted mb-0">Aucune donnée de consommation.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bar chart seul pour Logistique -->
+        <div class="row mb-4" *ngIf="!canViewConsultations && canViewMedicaments">
+          <div class="col-12">
+            <div class="card card-modern">
+              <div class="card-header">
+                <h3 class="card-title mb-0">Consommation de médicaments (sorties)</h3>
+              </div>
+              <div class="card-body">
+                <div class="bar-chart bar-chart--wide" *ngIf="medocBars.length">
+                  <div class="bar-chart__item" *ngFor="let bar of medocBars">
+                    <div class="bar-chart__bar-wrap">
+                      <div class="bar-chart__bar" [style.height.%]="bar.heightPercent">
+                        <span class="bar-chart__val">{{ bar.value }}</span>
+                      </div>
+                    </div>
+                    <span class="bar-chart__label">{{ bar.label }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Diagnostics + Médecins -->
+        <div class="row mb-4" *ngIf="canViewConsultations">
+          <div class="col-lg-6 mb-4 mb-lg-0">
+            <div class="card card-modern h-100">
+              <div class="card-header">
+                <h3 class="card-title mb-0">Diagnostics courants</h3>
+              </div>
+              <div class="card-body">
+                <div *ngFor="let m of motifRows" class="motif-row">
+                  <div class="motif-row__head">
+                    <span class="motif-row__name">{{ m.label }}</span>
+                    <span class="motif-row__stat">{{ m.count }} cas · {{ m.percent }}%</span>
+                  </div>
+                  <div class="motif-row__bar">
+                    <div class="motif-row__fill" [style.width.%]="m.percent"></div>
+                  </div>
+                </div>
+                <p *ngIf="!motifRows.length" class="text-muted mb-0">Aucun diagnostic enregistré.</p>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="card card-modern h-100">
+              <div class="card-header">
+                <h3 class="card-title mb-0">Consultations par praticien</h3>
+              </div>
+              <div class="card-body p-0">
+                <ul class="doctor-list" *ngIf="doctorRows.length">
+                  <li *ngFor="let d of doctorRows" class="doctor-list__item">
+                    <div class="doctor-list__avatar">{{ d.initials }}</div>
+                    <div class="doctor-list__info">
+                      <strong>{{ d.name }}</strong>
+                      <small>{{ d.count }} consultation(s)</small>
+                    </div>
+                    <span class="doctor-list__pct">{{ d.percent }}%</span>
+                  </li>
+                </ul>
+                <div class="doctor-list__footer" *ngIf="doctorRows.length">
+                  <span>Consultations totales</span>
+                  <strong>{{ totalDoctorsConsultations }}</strong>
+                </div>
+                <p *ngIf="!doctorRows.length" class="p-3 text-muted mb-0">Aucune donnée praticien.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tableau mensuel -->
+        <div class="card card-modern" *ngIf="canViewConsultations && monthlyRows.length">
+          <div class="card-header">
+            <h3 class="card-title mb-0">Résumé des statistiques mensuelles</h3>
+          </div>
+          <div class="card-body table-responsive p-0">
+            <table class="table table-modern mb-0">
+              <thead>
+                <tr>
+                  <th>Mois</th>
+                  <th class="text-center">Consultations</th>
+                  <th class="text-center">Patients uniques</th>
+                  <th class="text-center">Moyenne / jour</th>
+                  <th class="text-center">Croissance</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of monthlyRows">
+                  <td><strong>{{ row.label }}</strong></td>
+                  <td class="text-center">{{ row.consultations }}</td>
+                  <td class="text-center">{{ row.patients }}</td>
+                  <td class="text-center">{{ row.avgPerDay }}</td>
+                  <td class="text-center">
+                    <span *ngIf="row.growth !== null" class="growth-badge"
+                      [class.growth-badge--up]="row.growth >= 0"
+                      [class.growth-badge--down]="row.growth < 0">
+                      {{ row.growth >= 0 ? '+' : '' }}{{ row.growth }}%
+                    </span>
+                    <span *ngIf="row.growth === null" class="text-muted">—</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </ng-container>
+
+    </div>
+  </section>
+</div>
+<app-footer></app-footer>
